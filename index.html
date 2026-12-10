@@ -2382,14 +2382,14 @@
         align-items: center;
         gap: 9px;
         padding: 7px 11px;
-        max-width: 260px;
+        max-width: 286px;
         background: rgba(251, 248, 239, 0.96);
         border: 1.5px solid var(--ink);
         border-radius: 4px;
         box-shadow: 2.5px 2.5px 0 var(--ink);
         pointer-events: auto;
       }
-      body.gps-on:not(.hidehud):not(.studio):not(.in-museum) #gpsHud {
+      body.gps-on:not(.hidehud):not(.studio):not(.in-museum):not(.in-home) #gpsHud {
         display: flex;
       }
       body.touch #gpsHud {
@@ -2398,8 +2398,8 @@
         bottom: 156px;
       }
       #gpsArrow {
-        width: 24px;
-        height: 24px;
+        width: 26px;
+        height: 26px;
         border: 1.5px solid var(--ink);
         border-radius: 50%;
         background: #eaf7f4;
@@ -2408,6 +2408,7 @@
         flex: none;
         font: 700 13px/1 "DM Sans", sans-serif;
         color: var(--teal);
+        transition: transform 0.08s linear;
       }
       #gpsMeta {
         min-width: 0;
@@ -2420,52 +2421,197 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      .gps-sub {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 1px;
+      }
       #gpsDist {
         font: 700 9px/1.2 "DM Sans", sans-serif;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.08em;
         color: var(--teal);
         text-transform: uppercase;
       }
-      #atlasModal {
-        max-width: 980px;
-        width: min(980px, 95vw);
+      .gps-mode-tag {
+        font: 700 8px/1 "DM Sans", sans-serif;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 2px 4px;
+        border: 1px solid var(--ink);
+        border-radius: 2px;
+        background: #fff2be;
+        color: var(--ink);
       }
-      #atlasLayout {
+
+      /* ---- FULLSCREEN INTERACTIVE WORLD MAP (#atlasModal) ---- */
+      #atlasModal {
+        position: fixed;
+        inset: 0;
+        top: 0;
+        left: 0;
+        transform: none;
+        width: 100vw;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        border: none;
+        border-radius: 0;
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+        background: #f4efe2;
+        z-index: 30;
+        flex-direction: column;
+        gap: 8px;
+        box-shadow: none;
+      }
+      #atlasModal.show {
+        display: flex;
+      }
+      #atlasModal .mhead {
+        padding-bottom: 6px;
+        border-bottom: 1.5px solid rgba(31, 29, 43, 0.16);
+        flex: none;
+      }
+      .atlas-filters {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+        flex: none;
+      }
+      .atlas-filters .btn {
+        min-height: 26px;
+        padding: 4px 8px;
+        font-size: 9px;
+      }
+      #atlasMain {
+        flex: 1;
+        min-height: 0;
         display: grid;
-        grid-template-columns: minmax(0, 1.55fr) minmax(240px, 1fr);
-        gap: 14px;
+        grid-template-columns: minmax(0, 1fr) 310px;
+        gap: 10px;
         align-items: stretch;
       }
-      @media (max-width: 780px) {
-        #atlasLayout {
+      #atlasMain.drawer-collapsed {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      #atlasMain.drawer-collapsed .atlas-side {
+        display: none;
+      }
+      @media (max-width: 860px) {
+        #atlasMain {
           grid-template-columns: 1fr;
+          grid-template-rows: minmax(220px, 1fr) auto;
+        }
+        .atlas-side {
+          max-height: 220px;
         }
       }
       .atlas-map-wrap {
         position: relative;
-        border: 1.5px solid var(--ink);
+        min-height: 0;
+        height: 100%;
+        border: 2px solid var(--ink);
         border-radius: 4px;
         background: #efe6cf;
         overflow: hidden;
-        box-shadow: inset 0 0 24px rgba(107, 74, 47, 0.14);
+        box-shadow: 3px 3px 0 rgba(31, 29, 43, 0.22), inset 0 0 28px rgba(107, 74, 47, 0.14);
+        touch-action: none;
+        user-select: none;
       }
       #atlasCanvas {
         display: block;
         width: 100%;
-        height: auto;
+        height: 100%;
+        cursor: grab;
+      }
+      #atlasCanvas.dragging {
+        cursor: grabbing;
+      }
+      #atlasCanvas.select-mode {
         cursor: crosshair;
+      }
+      .atlas-map-controls {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        z-index: 3;
+      }
+      .atlas-map-controls .btn {
+        min-height: 30px;
+        padding: 5px 8px;
+        background: rgba(251, 248, 239, 0.94);
+      }
+      .atlas-legend {
+        position: absolute;
+        left: 10px;
+        bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 5px 9px;
+        background: rgba(251, 248, 239, 0.93);
+        border: 1.5px solid var(--ink);
+        border-radius: 3px;
+        font: 700 8.5px/1.1 "DM Sans", sans-serif;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        pointer-events: none;
+        max-width: calc(100% - 20px);
+      }
+      .atlas-legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .atlas-legend i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        border: 1px solid var(--ink);
+        display: inline-block;
+      }
+      .atlas-mode-banner {
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 6px 12px;
+        background: #d6452f;
+        color: #fbf8ef;
+        border: 1.5px solid var(--ink);
+        border-radius: 3px;
+        box-shadow: 2px 2px 0 var(--ink);
+        font: 700 10px/1.2 "DM Sans", sans-serif;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        display: none;
+        z-index: 4;
+        white-space: nowrap;
+      }
+      .atlas-mode-banner.show {
+        display: block;
       }
       .atlas-side {
         display: flex;
         flex-direction: column;
         gap: 8px;
         min-height: 0;
+        background: rgba(251, 248, 239, 0.9);
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        padding: 9px;
       }
       .atlas-list {
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        max-height: 330px;
+        gap: 5px;
+        flex: 1;
+        min-height: 80px;
         overflow-y: auto;
         padding-right: 3px;
       }
@@ -2475,7 +2621,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 7px 9px;
+        padding: 6px 8px;
         background: #fbf8ef;
         border: 1.5px solid var(--ink);
         border-radius: 3px;
@@ -2486,7 +2632,8 @@
         transform: translate(-1px, -1px);
         background: #fffdf7;
       }
-      .atlas-item.sel {
+      .atlas-item.sel,
+      .atlas-item.active {
         background: #eaf7f4;
         border-color: var(--teal);
         box-shadow: 2px 2px 0 var(--teal);
@@ -2502,13 +2649,162 @@
         flex: none;
       }
       .atlas-detail {
-        padding: 9px 10px;
+        padding: 8px 9px;
         background: #f6f0df;
         border: 1.5px solid var(--ink);
         border-radius: 3px;
         display: flex;
         flex-direction: column;
+        gap: 5px;
+        flex: none;
+      }
+      #atlasBottomBar {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 8px 12px;
+        background: #fbf8ef;
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        box-shadow: 2px 2px 0 var(--ink);
+      }
+      #atlasSelectLocBtn {
+        min-height: 40px;
+        padding: 9px 18px;
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        background: var(--red);
+        color: #fbf8ef;
+      }
+      #atlasSelectLocBtn.active {
+        background: var(--gold);
+        color: var(--ink);
+      }
+      .atlas-route-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 180px;
+        flex: 1;
+      }
+
+      /* ---- MY HOME HUD, PROMPT & CUSTOMIZATION STUDIO ---- */
+      #homeHudBar {
+        position: fixed;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 5;
+        display: none;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 5px;
+        padding: 7px 10px;
+        max-width: min(860px, 96vw);
+        background: rgba(251, 248, 239, 0.96);
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        box-shadow: 3px 3px 0 var(--ink);
+        pointer-events: auto;
+      }
+      body.in-home:not(.hidehud):not(.studio) #homeHudBar {
+        display: flex;
+      }
+      body.touch.in-home #homeHudBar {
+        bottom: auto;
+        top: 64px;
+        max-width: min(560px, 78vw);
+        padding: 5px 7px;
+      }
+      #interactPrompt {
+        position: fixed;
+        left: 50%;
+        bottom: 84px;
+        transform: translateX(-50%);
+        z-index: 6;
+        display: none;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 13px;
+        background: rgba(251, 248, 239, 0.97);
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        box-shadow: 2.5px 2.5px 0 var(--ink);
+        font: 700 11px/1.2 "DM Sans", sans-serif;
+        color: var(--ink);
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      #interactPrompt.show {
+        display: flex;
+      }
+      body.hidehud #interactPrompt,
+      body.studio #interactPrompt {
+        display: none;
+      }
+      .ip-key {
+        display: inline-grid;
+        place-items: center;
+        min-width: 22px;
+        height: 22px;
+        padding: 0 5px;
+        background: var(--gold);
+        border: 1.5px solid var(--ink);
+        border-radius: 3px;
+        font: 700 10px/1 "DM Sans", sans-serif;
+      }
+      #homeModal {
+        max-width: 960px;
+        width: min(960px, 95vw);
+      }
+      .home-hero {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 10px 12px;
+        background: linear-gradient(135deg, #fffcf2 0%, #f5ebd4 100%);
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        margin-bottom: 10px;
+      }
+      .home-swatch {
+        width: 28px;
+        height: 28px;
+        border: 1.5px solid var(--ink);
+        border-radius: 3px;
+        flex: none;
+      }
+      .home-mail-card {
+        padding: 10px 12px;
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        background: #fffdf7;
+        box-shadow: 2px 2px 0 rgba(31, 29, 43, 0.8);
+        display: flex;
+        flex-direction: column;
         gap: 6px;
+      }
+      .home-mail-card.unread {
+        border-color: var(--red);
+        background: #fff9f2;
+      }
+      .home-preview-bar {
+        padding: 8px 10px;
+        margin-bottom: 9px;
+        border: 1.5px solid var(--teal);
+        background: #eaf7f4;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
       }
     </style>
   </head>
@@ -2588,7 +2884,8 @@
             <button class="btn pe" id="hangarBtn"><span class="ui-ico">✈</span><span>Collections</span></button>
             <button class="btn pe" id="summonBtn"><span class="ui-ico">◉</span><span>Summon</span></button>
             <button class="btn pe" id="museumBtn"><span class="ui-ico">🏛</span><span>Museum</span></button>
-            <button class="btn pe" id="atlasBtn" title="Open Paper World Atlas & GPS (Z)"><span class="ui-ico">🗺</span><span>Atlas</span></button>
+            <button class="btn pe" id="homeBtn" title="My Home Estate & Studio (Q)"><span class="ui-ico">🏠</span><span>Home</span></button>
+            <button class="btn pe" id="atlasBtn" title="Open Fullscreen World Map & GPS (Z)"><span class="ui-ico">🗺</span><span>World Map</span></button>
           </div>
           <div class="nav-sep" aria-hidden="true"></div>
           <div class="nav-group" aria-label="Settings and actions">
@@ -2882,39 +3179,112 @@
         <div id="inspBody" class="pw-scroll"></div>
       </div>
 
-      <div id="atlasModal" class="card pw-modal pe" role="dialog" aria-label="Paper World Atlas and GPS">
+      <div id="atlasModal" class="card pw-modal pe" role="dialog" aria-label="Fullscreen Paper World Map and GPS">
         <div class="mhead">
           <div>
-            <div class="tiny" style="color: var(--teal)">Cartographer's Desk · Enchanted Greenlands &amp; World GPS</div>
-            <h3>Paper World Atlas</h3>
+            <div class="tiny" style="color: var(--teal)">Interactive Cartographer's Map · Live Player Tracking &amp; GPS</div>
+            <h3>Paper World Map</h3>
           </div>
           <div class="pw-tabs">
-            <button class="btn on" id="atlasModeGreenBtn" type="button">Enchanted Greenlands</button>
-            <button class="btn" id="atlasModeWorldBtn" type="button">Full Paper World</button>
+            <button class="btn" id="atlasModeWorldBtn" type="button">Full World</button>
+            <button class="btn" id="atlasModeGreenBtn" type="button">Greenlands</button>
+            <button class="btn" id="atlasCenterMeBtn" type="button">◎ Me</button>
+            <button class="btn" id="atlasFocusHomeBtn" type="button">🏠 My Home</button>
+            <button class="btn" id="atlasToggleListBtn" type="button">☰ Directory</button>
             <button class="btn" id="atlasClearGpsBtn" type="button">Clear GPS</button>
-            <button class="btn" id="atlasClose">Close ✕</button>
+            <button class="btn" id="atlasClose" style="background:var(--paper2)">Close ✕</button>
           </div>
         </div>
-        <div id="atlasSummary" class="tiny pw-summary-bar">Click any landmark on the map or list to set your GPS route.</div>
-        <div class="pw-scroll">
-          <div id="atlasLayout">
-            <div class="atlas-map-wrap">
-              <canvas id="atlasCanvas" width="760" height="520"></canvas>
+        <div class="atlas-filters" id="atlasFilters" role="group" aria-label="Map location filters">
+          <button class="btn on" type="button" data-mapcat="all">All Markers</button>
+          <button class="btn" type="button" data-mapcat="home">🏠 My Home</button>
+          <button class="btn" type="button" data-mapcat="villages">🏘 Villages &amp; Landmarks</button>
+          <button class="btn" type="button" data-mapcat="missions">🏁 Driving &amp; Missions</button>
+          <button class="btn" type="button" data-mapcat="flying">✈ Flying Challenges</button>
+          <button class="btn" type="button" data-mapcat="secrets">🔮 Secrets &amp; Lore</button>
+          <button class="btn" type="button" data-mapcat="events">☄ Events &amp; Treasures</button>
+        </div>
+        <div id="atlasMain">
+          <div class="atlas-map-wrap" id="atlasMapWrap">
+            <canvas id="atlasCanvas" width="1280" height="820"></canvas>
+            <div class="atlas-map-controls">
+              <button class="btn btn-sm" id="atlasZoomInBtn" type="button" title="Zoom In">+</button>
+              <button class="btn btn-sm" id="atlasZoomOutBtn" type="button" title="Zoom Out">−</button>
+              <button class="btn btn-sm" id="atlasResetViewBtn" type="button" title="Reset View">⟲</button>
             </div>
-            <div class="atlas-side">
-              <div class="tiny" style="color: var(--red)" id="atlasListHead">Greenlands Landmarks (0/10 Discovered)</div>
-              <div class="atlas-list" id="atlasList"></div>
-              <div class="atlas-detail" id="atlasDetail">
-                <div style="font:700 12px/1.2 'DM Sans',sans-serif" id="atlasSelName">The Grand Waterfall</div>
-                <div style="font:500 11px/1.35 'DM Sans',sans-serif;color:#4a455a" id="atlasSelDesc">Select any landmark to inspect and route GPS.</div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px">
-                  <button class="btn btn-sm on" id="atlasSetGpsBtn" type="button">🧭 Set GPS Route</button>
-                  <button class="btn btn-sm" id="atlasSnapWorldBtn" type="button">⊕ View Greenlands</button>
-                </div>
+            <div class="atlas-mode-banner" id="atlasSelectBanner">📍 SELECT LOCATION MODE — Tap any landmark or point on the map</div>
+            <div class="atlas-legend" aria-hidden="true">
+              <span><i style="background:#d6452f"></i>Player</span>
+              <span><i style="background:#1f9a8a"></i>Destination</span>
+              <span><i style="background:#f2c230"></i>My Home</span>
+              <span><i style="background:#e0418f"></i>Landmark</span>
+              <span><i style="background:#9b59b6"></i>Secret</span>
+              <span><i style="background:#67b7f7"></i>Sky</span>
+            </div>
+          </div>
+          <div class="atlas-side" id="atlasSide">
+            <div class="tiny" style="color: var(--red)" id="atlasListHead">World Locations</div>
+            <div class="atlas-list" id="atlasList"></div>
+            <div class="atlas-detail" id="atlasDetail">
+              <div style="font:700 12px/1.2 'DM Sans',sans-serif" id="atlasSelName">MY HOME</div>
+              <div style="font:500 11px/1.35 'DM Sans',sans-serif;color:#4a455a" id="atlasSelDesc">Select any landmark or click SELECT LOCATION below to route GPS.</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px">
+                <button class="btn btn-sm on" id="atlasSetGpsBtn" type="button">🧭 Navigate Here</button>
+                <button class="btn btn-sm" id="atlasFocusSelBtn" type="button">◎ Focus</button>
               </div>
             </div>
           </div>
         </div>
+        <div id="atlasBottomBar">
+          <div class="atlas-route-meta">
+            <div style="font:700 11px/1.2 'DM Sans',sans-serif;color:var(--ink)" id="atlasSummary">Drag map to pan · Scroll or +/− to zoom · Click any marker to inspect</div>
+            <div class="tiny" style="color:var(--teal)" id="atlasGpsStatus">No active GPS destination</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="atlasConfirmSelBtn" type="button" style="display:none;background:var(--teal);color:#fbf8ef">✓ Confirm Destination</button>
+            <button class="btn" id="atlasCancelSelBtn" type="button" style="display:none">Cancel</button>
+            <button class="btn" id="atlasSelectLocBtn" type="button">📍 SELECT LOCATION</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="homeModal" class="card pw-modal pe" role="dialog" aria-label="My Home Estate and Customization">
+        <div class="mhead">
+          <div>
+            <div class="tiny" style="color: var(--teal)" id="homeModalSub">Personal Residence · Paper World</div>
+            <h3 id="homeModalTitle">My Home · Level 1</h3>
+          </div>
+          <div class="pw-tabs">
+            <button class="btn on" data-hometab="overview">Overview</button>
+            <button class="btn" data-hometab="customize">Customize</button>
+            <button class="btn" data-hometab="garden">Garden</button>
+            <button class="btn" data-hometab="collections">Collections</button>
+            <button class="btn" data-hometab="mailbox">Mailbox <span id="homeMailBadge"></span></button>
+            <button class="btn" data-hometab="upgrade">Upgrade Home</button>
+            <button class="btn" id="homeModalClose">Close ✕</button>
+          </div>
+        </div>
+        <div id="homeModalSummary" class="tiny pw-summary-bar"></div>
+        <div id="homeModalBody" class="pw-scroll"></div>
+      </div>
+
+      <div id="homeHudBar" class="card hud pe" aria-label="Inside My Home">
+        <span class="tiny" id="homeRoomTag" style="color:var(--teal)">🏠 My Home</span>
+        <button class="btn btn-sm" type="button" data-homeroom="living">Living Room</button>
+        <button class="btn btn-sm" type="button" data-homeroom="bedroom">Bedroom</button>
+        <button class="btn btn-sm" type="button" data-homeroom="collection">Collection</button>
+        <button class="btn btn-sm" type="button" data-homeroom="trophy">Trophies</button>
+        <button class="btn btn-sm" type="button" data-homeroom="garage">Garage</button>
+        <button class="btn btn-sm" type="button" data-homeroom="companion">Companion</button>
+        <button class="btn btn-sm" type="button" data-homeroom="storage">Storage</button>
+        <button class="btn btn-sm" type="button" id="homeOpenStudioBtn">✦ Customize</button>
+        <button class="btn btn-sm" type="button" id="homeOpenMailBtn">✉ Mail</button>
+        <button class="btn btn-sm on" type="button" id="homeExitBtn">Exit Home ⎋</button>
+      </div>
+
+      <div id="interactPrompt" class="card pe" role="button" tabindex="0">
+        <span class="ip-key">E</span>
+        <span id="interactPromptText">Interact</span>
       </div>
 
       <div id="museumHudBar" class="card hud pe" aria-label="Grand Museum Navigation">
@@ -2936,11 +3306,15 @@
         <div id="gpsArrow"><span id="gpsArrowGly">▲</span></div>
         <div id="gpsMeta">
           <div id="gpsName">Destination</div>
-          <div id="gpsDist">0m away</div>
+          <div class="gps-sub">
+            <span id="gpsDist">0m away</span>
+            <span class="gps-mode-tag" id="gpsModeTag">ROAD</span>
+          </div>
         </div>
+        <button class="btn btn-sm" id="gpsMapBtn" type="button" title="Open World Map">🗺</button>
         <button class="btn btn-sm" id="gpsClearBtn" type="button" title="Clear GPS">✕</button>
       </div>
-      <canvas id="minimap" class="hud pe" width="300" height="300" title="Click to open World Atlas & GPS (Z)"></canvas>
+      <canvas id="minimap" class="hud pe" width="300" height="300" title="Click to open Fullscreen World Map & GPS (Z)"></canvas>
       <div id="medoBadge" aria-label="Build with Medo"><img src="icons/icon-192.png" alt="" /><span>Build with Medo</span></div>
       <div id="loading">folding the world…</div>
       <div id="hint" class="card"></div>
@@ -2953,8 +3327,9 @@
           <button class="tb" id="tJournal">✦<br>LOG</button>
           <button class="tb" id="tHangar">✈<br>COLLECT</button>
           <button class="tb gold" id="tSummon">◉<br>SUMMON</button>
+          <button class="tb" id="tHome">🏠<br>HOME</button>
           <button class="tb" id="tMuseum">🏛<br>MUSEUM</button>
-          <button class="tb" id="tAtlas">🗺<br>ATLAS</button>
+          <button class="tb" id="tAtlas">🗺<br>MAP</button>
           <button class="tb" id="tPhoto">📸<br>ALBUM</button>
         </div>
         <div id="tbtns">
@@ -3454,6 +3829,9 @@
         smooth(0.4, 0.6, sn(x * 0.000667 + 90.3, z * 0.000667 - 40.7)) *
         (1 - mountainM(x, z)) *
         (1 - townM(x, z));
+      /* Personal Player Home Estate — verified clear flat terrace East of Origin Town */
+      const HOME_POS = { x: 46, z: -5572, yaw: Math.PI / 2, padR: 28, groundY: 2.75 };
+
       /* =========================================================
          THE ENCHANTED GREENLANDS — Region Data, Rivers, Bridges, Roads & Terrain
          Strictly bounded by (GL_CX, GL_CZ, GL_R); 0 effect outside GL_R.
@@ -3981,7 +4359,12 @@
             (2.4 * sn(x * 0.028, z * 0.028) + 0.9 * sn(x * 0.085, z * 0.085));
         const rh = Math.max(b, WATER_Y + 1.8),
           t = smooth(HALF + SH, HALF + 80, rd);
-        const origH = rh + (full - rh) * t - (1 - t) * 0.08;
+        let origH = rh + (full - rh) * t - (1 - t) * 0.08;
+        const dHome = Math.hypot(x - HOME_POS.x, z - HOME_POS.z);
+        if (dHome < 26) {
+          const hpT = smooth(26, 16, dHome);
+          origH = origH + (HOME_POS.groundY - origH) * hpT;
+        }
         const gl = greenlandsM(x, z);
         if (gl <= 0) {
           HV.h = origH;
@@ -3989,7 +4372,7 @@
           HV.tw = tw;
           HV.mm = mm;
           HV.rd = rd;
-          HV.fo = forestM(x, z, tw);
+          HV.fo = dHome < 28 ? 0 : forestM(x, z, tw);
           HV.gl = 0;
           HV.gw = 99;
           return HV;
@@ -4050,6 +4433,9 @@
           : h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v);
       }
       function groundAt(x, z) {
+        if (typeof homeState !== "undefined" && homeState.active && typeof homeGroundAt === "function") {
+          return homeGroundAt(x, z);
+        }
         if (typeof museumState !== "undefined" && museumState.active && typeof museumGroundAt === "function") {
           return museumGroundAt(x, z);
         }
@@ -5797,6 +6183,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
               z = z0 + gz + RR(0, 11),
               r = rand();
             if (greenlandsM(x, z) > 0.35) continue;
+            if (Math.hypot(x - HOME_POS.x, z - HOME_POS.z) < 33) continue;
             const rd = roadNear(x, z).d;
             if (rd < HALF + SH + 3) continue;
             const h = heightAt(x, z);
@@ -7313,6 +7700,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           { road = 24, r = 8, wet = false, t = 1.8, fr = 4 } = {},
         ) => {
           const h = heightAt(x, z);
+          if (Math.hypot(x - HOME_POS.x, z - HOME_POS.z) < 34) return null;
           if (!wet && h < WATER_Y + 0.8) return null;
           if (roadNear(x, z).d < road || !clear(x, z, r)) return null;
           if (!wet && !flat(x, z, h, fr, t)) return null;
@@ -8879,6 +9267,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
             const [x, z] = pt();
             if (!want.includes(biome(x, z))) continue;
             const h = heightAt(x, z);
+            if (Math.hypot(x - HOME_POS.x, z - HOME_POS.z) < 34) continue;
             if (!wet && h < WATER_Y + 0.8) continue;
             if (roadNear(x, z).d < road || !clear(x, z, r)) continue;
             if (!wet && !flat(x, z, h, fr, t)) continue;
@@ -10096,7 +10485,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         chunks.delete(ckey(c.cx, c.cz));
       }
       function updateChunks(budget = 1) {
-        if (typeof dreamState !== "undefined" && dreamState.active) return;
+        if ((typeof dreamState !== "undefined" && dreamState.active) || (typeof homeState !== "undefined" && homeState.active)) return;
         const ccx = Math.floor(car.x / CH),
           ccz = Math.floor(car.z / CH);
         for (const [dx, dz] of RING) {
@@ -10550,16 +10939,17 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           moonSize = Math.max(moonSize, 1.0 + dreamAmt * 0.65);
         }
         const isMuseum = typeof museumState !== "undefined" && museumState.active;
-        if (isMuseum) {
-          env.zen.set("#f7eed8");
-          env.hor.set("#efe5ce");
+        const isHome = typeof homeState !== "undefined" && homeState.active;
+        if (isMuseum || isHome) {
+          env.zen.set(isHome ? "#f6ecdc" : "#f7eed8");
+          env.hor.set(isHome ? "#efe0ca" : "#efe5ce");
           env.sun.set("#fff6de");
           env.hs.set("#fffcf4");
           env.hg.set("#d8ceb8");
           env.cl.set("#fffaf0");
           env.cs.set("#e2d7be");
-          env.sunI = 1.05;
-          env.hi = 1.15;
+          env.sunI = isHome ? 0.98 : 1.05;
+          env.hi = isHome ? 1.12 : 1.15;
           env.glow = 0;
           env.stars = 0;
           moonVis = 0;
@@ -12277,6 +12667,13 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           }
           return;
         }
+        if (k === "q") {
+          if (typeof openHomeModal === "function") {
+            if ($("homeModal")?.classList.contains("show")) closeModals();
+            else openHomeModal("overview");
+          }
+          return;
+        }
         if (k === "y") {
           if (typeof toggleHangar === "function") toggleHangar("fusion");
           return;
@@ -12567,9 +12964,20 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       if ($("tPhoto")) $("tPhoto").onclick = () => typeof captureAlbumPhoto === "function" && captureAlbumPhoto("", "", false);
       if ($("tAtlas")) $("tAtlas").onclick = () => typeof toggleAtlas === "function" && toggleAtlas();
       if ($("atlasBtn")) $("atlasBtn").onclick = () => typeof toggleAtlas === "function" && toggleAtlas();
+      if ($("homeBtn")) $("homeBtn").onclick = () => typeof openHomeModal === "function" && openHomeModal("overview");
+      if ($("tHome")) $("tHome").onclick = () => typeof openHomeModal === "function" && openHomeModal("overview");
       if ($("atlasClose")) $("atlasClose").onclick = () => typeof closeModals === "function" && closeModals();
       if ($("atlasClearGpsBtn")) $("atlasClearGpsBtn").onclick = () => typeof clearGpsTarget === "function" && clearGpsTarget();
       if ($("gpsClearBtn")) $("gpsClearBtn").onclick = () => typeof clearGpsTarget === "function" && clearGpsTarget();
+      if ($("gpsMapBtn")) $("gpsMapBtn").onclick = () => {
+        if (typeof toggleAtlas === "function") toggleAtlas();
+        if (typeof gpsTarget !== "undefined" && gpsTarget && typeof atlasState !== "undefined" && typeof renderAtlas === "function") {
+          atlasState.centerX = gpsTarget.x;
+          atlasState.centerZ = gpsTarget.z;
+          renderAtlas();
+        }
+      };
+      if ($("interactPrompt")) $("interactPrompt").onclick = () => interact();
       if ($("minimap")) $("minimap").onclick = () => typeof toggleAtlas === "function" && toggleAtlas();
       if ($("museumBtn")) $("museumBtn").onclick = () => { if (typeof museumState !== "undefined") (museumState.active ? exitMuseum() : enterMuseum()); };
       if ($("titleBadge")) $("titleBadge").onclick = () => typeof toggleJournal === "function" && toggleJournal("titles");
@@ -15962,16 +16370,25 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         const playerFast = glider.on || Math.abs(car.v) > 8;
         const isFlyingComp = playerFast || cdef.kind.includes("Bird") || cdef.kind.includes("Spirit") || cdef.id === "dragonet";
 
-        // Target perch / follow position near player
+        // Target perch / follow position near player (with cozy indoor spots inside My Home)
+        const inHomeComp = typeof homeState !== "undefined" && homeState.active;
         const ang = car.heading + 2.35;
         let tx = car.x - Math.sin(ang) * (glider.on ? 3.8 : 2.6);
         let tz = car.z - Math.cos(ang) * (glider.on ? 3.8 : 2.6);
         let ty = glider.on
           ? glider.pos.y + 1.3 + Math.sin(t * 2.4) * 0.45
           : groundAt(tx, tz) + (isFlyingComp && playerFast ? 2.4 : 0.05);
+        if (inHomeComp) {
+          if (Math.abs(car.v) < 0.7 && companionActor.state !== "celebrate") {
+            const coldOut = !!(homeState.savedWeather?.snowOn || homeState.savedWeather?.rainOn);
+            tx = coldOut ? 1.8 : 12.2;
+            tz = coldOut ? -2.2 : 8.2;
+          }
+          ty = HOME_BASE_Y + (cdef.kind.includes("Spirit") ? 0.85 : 0.08);
+        }
 
-        // Periodic Hidden Paper Pouch discovery when exploring ground
-        if (!glider.on && !companionActor.pouch) {
+        // Periodic Hidden Paper Pouch discovery when exploring ground outdoors
+        if (!inHomeComp && !glider.on && !companionActor.pouch) {
           const bonusRate = cdef.id === "origami_fox" ? 1.18 : cdef.id === "dragonet" ? 1.3 : cdef.id === "kaito_lantern" ? 1.38 : 1.0;
           companionActor.findTimer -= dt * bonusRate;
           if (companionActor.findTimer <= 0) {
@@ -16154,6 +16571,15 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       }
       function interact() {
         if (glider.on || !game.started) return;
+        if (typeof homeState !== "undefined" && homeState.active) {
+          const hitHome = typeof nearestHomeInteractable === "function" ? nearestHomeInteractable() : null;
+          if (hitHome) {
+            hitHome.action();
+            return;
+          }
+          toast("Walk up to any room station or the Front Exit Door and press E");
+          return;
+        }
         if (typeof museumState !== "undefined" && museumState.active) {
           if (Math.hypot(car.x - MUSEUM_EXIT_POS.x, car.z - MUSEUM_EXIT_POS.z) < 8) {
             exitMuseum();
@@ -16174,6 +16600,13 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
               return;
             }
           } else {
+            if (typeof nearestHomeInteractable === "function") {
+              const homeHit = nearestHomeInteractable();
+              if (homeHit) {
+                homeHit.action();
+                return;
+              }
+            }
             if (typeof museumPavilion !== "undefined" && museumPavilion && Math.hypot(car.x - museumPavilion.x, car.z - museumPavilion.z) < 12) {
               enterMuseum();
               return;
@@ -18770,6 +19203,10 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       }
       function toggleFly(kind = "plane") {
         if (!game.started) return;
+        if (typeof homeState !== "undefined" && homeState.active) {
+          toast("Step outside through the front door before taking flight");
+          return;
+        }
         const setKind = (k) => {
           glider.kind = k;
           applyAircraftSelection();
@@ -18849,6 +19286,9 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           );
         }
         flyButtons();
+        if (typeof gpsTarget !== "undefined" && gpsTarget && typeof recomputeGpsRoute === "function") {
+          recomputeGpsRoute();
+        }
       }
       function updateGlider(dt) {
         const up =
@@ -19180,6 +19620,37 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           featuredPhotoId: null,
           visits: 0,
         },
+        home: {
+          level: 1,
+          styles: {
+            wall: "cream_washi",
+            floor: "tatami_warm",
+            rug: "teal_wave",
+            light: "warm_paper",
+            art: "album_latest",
+            roof: "vermilion_tile",
+          },
+          unlockedStyles: [
+            "cream_washi",
+            "tatami_warm",
+            "teal_wave",
+            "warm_paper",
+            "album_latest",
+            "vermilion_tile",
+          ],
+          gardenItems: ["starter_planter"],
+          unlockedGardenItems: ["starter_planter"],
+          featuredCars: ["rover"],
+          featuredBirds: ["eagle"],
+          featuredTrophies: [],
+          bedUses: 0,
+          flowersPlanted: 1,
+          lastWaterDate: "",
+          claimedMail: [],
+          readMail: [],
+          visits: 0,
+        },
+        gpsDest: null,
         stats: {
           dist: 0,
           snowDist: 0,
@@ -20546,6 +21017,27 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           if (Array.isArray(d.album)) progress.album = d.album;
           if (Array.isArray(d.capturedMilestones)) progress.capturedMilestones = d.capturedMilestones;
           if (d.museum && typeof d.museum === "object") Object.assign(progress.museum, d.museum);
+          if (d.home && typeof d.home === "object") {
+            progress.home.level = Math.max(1, Math.min(5, d.home.level | 0 || 1));
+            if (d.home.styles && typeof d.home.styles === "object") Object.assign(progress.home.styles, d.home.styles);
+            if (Array.isArray(d.home.unlockedStyles))
+              progress.home.unlockedStyles = [...new Set([...progress.home.unlockedStyles, ...d.home.unlockedStyles])];
+            if (Array.isArray(d.home.gardenItems)) progress.home.gardenItems = d.home.gardenItems;
+            if (Array.isArray(d.home.unlockedGardenItems))
+              progress.home.unlockedGardenItems = [...new Set([...progress.home.unlockedGardenItems, ...d.home.unlockedGardenItems])];
+            if (Array.isArray(d.home.featuredCars)) progress.home.featuredCars = d.home.featuredCars;
+            if (Array.isArray(d.home.featuredBirds)) progress.home.featuredBirds = d.home.featuredBirds;
+            if (Array.isArray(d.home.featuredTrophies)) progress.home.featuredTrophies = d.home.featuredTrophies;
+            if (typeof d.home.bedUses === "number") progress.home.bedUses = d.home.bedUses;
+            if (typeof d.home.flowersPlanted === "number") progress.home.flowersPlanted = d.home.flowersPlanted;
+            if (typeof d.home.lastWaterDate === "string") progress.home.lastWaterDate = d.home.lastWaterDate;
+            if (Array.isArray(d.home.claimedMail)) progress.home.claimedMail = d.home.claimedMail;
+            if (Array.isArray(d.home.readMail)) progress.home.readMail = d.home.readMail;
+            if (typeof d.home.visits === "number") progress.home.visits = d.home.visits;
+          }
+          if (d.gpsDest && typeof d.gpsDest === "object" && Number.isFinite(d.gpsDest.x) && Number.isFinite(d.gpsDest.z)) {
+            progress.gpsDest = d.gpsDest;
+          }
           if (typeof d.taken === "number") game.taken = d.taken;
           if (typeof d.phDone === "number") game.phDone = d.phDone;
           if (typeof d.records === "number") game.records = d.records;
@@ -21165,7 +21657,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           const cx0 = (c.cx + 0.22 + hash2(c.cx + 3, c.cz - 2) * 0.56) * CH;
           const cz0 = (c.cz + 0.22 + hash2(c.cx - 5, c.cz + 8) * 0.56) * CH;
           const cy0 = heightAt(cx0, cz0);
-          if (roadNear(cx0, cz0).d > HALF + 9 && cy0 > WATER_Y + 1.2 && cy0 < 80) {
+          if (Math.hypot(cx0 - HOME_POS.x, cz0 - HOME_POS.z) > 36 && roadNear(cx0, cz0).d > HALF + 9 && cy0 > WATER_Y + 1.2 && cy0 < 80) {
             const key = `cot_${c.cx}_${c.cz}`;
             const rec = buildDreamCottageGroup(cx0, cy0, cz0, key);
             rec.c = c;
@@ -21179,7 +21671,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           const lx = (c.cx + 0.2 + hash2(c.cx + 9, c.cz) * 0.6) * CH;
           const lz = (c.cz + 0.2 + hash2(c.cx, c.cz - 7) * 0.6) * CH;
           const ly = heightAt(lx, lz);
-          if (roadNear(lx, lz).d > HALF + 8 && ly > WATER_Y + 1 && ly < 85) {
+          if (Math.hypot(lx - HOME_POS.x, lz - HOME_POS.z) > 34 && roadNear(lx, lz).d > HALF + 8 && ly > WATER_Y + 1 && ly < 85) {
             const key = `lore_${c.cx}_${c.cz}`;
             const pg = new THREE.Group();
             pg.position.set(lx, ly, lz);
@@ -21200,6 +21692,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         if (hash2(c.cx * 17 + 5, c.cz * 31 - 9) > 0.24) return;
         const sx = (c.cx + 0.25 + hash2(c.cx, c.cz + 3) * 0.5) * CH;
         const sz = (c.cz + 0.25 + hash2(c.cx - 4, c.cz) * 0.5) * CH;
+        if (Math.hypot(sx - HOME_POS.x, sz - HOME_POS.z) < 36) return;
         if (roadNear(sx, sz).d < HALF + 14) return;
         const sy = heightAt(sx, sz);
         if (sy < WATER_Y + 1.5 || sy > 95) return;
@@ -21773,11 +22266,13 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           title: title || "Paper World View",
           category: category || "Custom",
           date: new Date().toLocaleDateString(),
-          region: typeof museumState !== "undefined" && museumState.active
-            ? "Grand Collection Museum"
-            : typeof dreamState !== "undefined" && dreamState.active
-              ? "Dream Sanctuary"
-              : (regionAt(car.x, car.z).n || "Paper World"),
+          region: typeof homeState !== "undefined" && homeState.active
+            ? "My Home"
+            : typeof museumState !== "undefined" && museumState.active
+              ? "Grand Collection Museum"
+              : typeof dreamState !== "undefined" && dreamState.active
+                ? "Dream Sanctuary"
+                : (regionAt(car.x, car.z).n || "Paper World"),
           dataUrl,
           frame: "classic",
           filter: "none",
@@ -21799,13 +22294,15 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       }
       function captureAlbumPhoto(title = "", category = "Custom", isAuto = false) {
         const fallbackTitle = title || (
-          typeof museumState !== "undefined" && museumState.active ? "Inside Grand Collection Museum"
+          typeof homeState !== "undefined" && homeState.active ? "Inside My Home"
+            : typeof museumState !== "undefined" && museumState.active ? "Inside Grand Collection Museum"
             : glider.on ? (glider.kind === "eagle" ? `Soaring as ${activeBirdDef().name}` : glider.kind === "kite" ? `Soaring ${activeKiteDef().name}` : `Flying ${activeAircraftDef().name}`)
             : ENV.snow > 0.35 ? "Snowfall Journey"
             : `Roadside in ${regionAt(car.x, car.z).n || "Paper World"}`
         );
         const cat = category || (
-          typeof museumState !== "undefined" && museumState.active ? "Museum"
+          typeof homeState !== "undefined" && homeState.active ? "Home"
+            : typeof museumState !== "undefined" && museumState.active ? "Museum"
             : glider.on ? "Flight"
             : ENV.snow > 0.35 ? "Snow"
             : "Landscape"
@@ -21844,7 +22341,9 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         $("hangarModal").classList.remove("show");
         $("summonModal").classList.remove("show");
         if ($("atlasModal")) $("atlasModal").classList.remove("show");
+        if ($("homeModal")) $("homeModal").classList.remove("show");
         if ($("inspectModal")) $("inspectModal").classList.remove("show");
+        if (typeof atlasState !== "undefined") atlasState.selectMode = false;
         if (typeof Preview3D !== "undefined") Preview3D.stopInspect();
         if (sumRevealTimer) {
           clearTimeout(sumRevealTimer);
@@ -21859,11 +22358,23 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       }
 
       /* =========================================================
-         PAPER WORLD ATLAS, GPS WAYPOINTS, GREENLANDS NPCS & DISCOVERY
+         FULLSCREEN INTERACTIVE WORLD MAP & ROAD/AERIAL GPS SYSTEM
          ========================================================= */
       let gpsTarget = null;
-      let atlasMode = "greenlands";
-      let atlasSelectedId = GL_LANDMARKS[0].id;
+      let gpsRoute = { mode: "TRAIL", pts: [], nextIdx: 1, totalDist: 0, aerial: false, lastRerouteAt: 0 };
+      const atlasState = {
+        mode: "world",
+        cat: "all",
+        selectedId: "my_home",
+        centerX: 820,
+        centerZ: -5040,
+        spanX: 3300,
+        selectMode: false,
+        pendingDest: null,
+        drawerCollapsed: false,
+        eventsBound: false,
+      };
+
       const gpsBeacon = new THREE.Group();
       {
         const ring = new THREE.Mesh(
@@ -21881,113 +22392,946 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         scene.add(gpsBeacon);
       }
 
-      function setGpsTarget(x, z, name, col = "#d6452f", id = "") {
+      const gpsGuideGroup = new THREE.Group();
+      const gpsGuideMarkers = [];
+      for (let i = 0; i < 4; i++) {
+        const g = new THREE.Group();
+        const pad = new THREE.Mesh(
+          new THREE.RingGeometry(1.1, 1.85, 18).rotateX(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({ color: "#1f9a8a", transparent: true, opacity: 0.72 - i * 0.12, side: THREE.DoubleSide, depthWrite: false, fog: false }),
+        );
+        const arrow = new THREE.Mesh(
+          new THREE.ConeGeometry(0.65, 1.5, 4),
+          new THREE.MeshBasicMaterial({ color: "#f2c230", transparent: true, opacity: 0.85 - i * 0.12, fog: false }),
+        );
+        arrow.rotation.x = -Math.PI / 2;
+        arrow.position.y = 0.85;
+        g.add(pad, arrow);
+        g.visible = false;
+        gpsGuideGroup.add(g);
+        gpsGuideMarkers.push(g);
+      }
+      scene.add(gpsGuideGroup);
+
+      function solveRoadIntersection(ix, iz) {
+        let x = ix * G1;
+        let z = iz * G1;
+        for (let k = 0; k < 6; k++) {
+          x = centerOf(FAM[0], ix, z);
+          z = centerOf(FAM[1], iz, x);
+        }
+        return { x, z, ix, iz };
+      }
+
+      function sampleFamRoadPts(axis, idx, tStart, tEnd, out) {
+        const f = FAM[axis];
+        const dist = Math.abs(tEnd - tStart);
+        const steps = Math.max(2, Math.min(16, Math.ceil(dist / 55)));
+        for (let s = 1; s < steps; s++) {
+          const t = tStart + ((tEnd - tStart) * s) / steps;
+          const c = centerOf(f, idx, t);
+          out.push(axis === 0 ? { x: c, z: t } : { x: t, z: c });
+        }
+      }
+
+      function projSegPt(px, pz, ax, az, bx, bz) {
+        const dx = bx - ax, dz = bz - az;
+        const l2 = dx * dx + dz * dz;
+        const t = l2 > 1e-4 ? clamp(((px - ax) * dx + (pz - az) * dz) / l2, 0, 1) : 0;
+        const x = ax + dx * t, z = az + dz * t;
+        return { x, z, t, d: Math.hypot(px - x, pz - z) };
+      }
+
+      function computeGpsRoute(sx, sz, tx, tz, isAerial = !!glider.on) {
+        const directDist = Math.hypot(tx - sx, tz - sz);
+        if (isAerial) {
+          return {
+            mode: "AERIAL",
+            aerial: true,
+            pts: [{ x: sx, z: sz }, { x: tx, z: tz }],
+            nextIdx: 1,
+            totalDist: directDist,
+          };
+        }
+        if (directDist < 65) {
+          return {
+            mode: "TRAIL",
+            aerial: false,
+            pts: [{ x: sx, z: sz }, { x: tx, z: tz }],
+            nextIdx: 1,
+            totalDist: directDist,
+          };
+        }
+
+        // Build local road graph over FAM grid + Greenlands curved road network
+        const nodes = [];
+        const adj = [];
+        const addNode = (x, z, meta = null) => {
+          const id = nodes.length;
+          nodes.push({ id, x, z, meta });
+          adj.push([]);
+          return id;
+        };
+        const link = (a, b, costMult = 1.0, edgeKind = "direct", meta = null) => {
+          const w = Math.hypot(nodes[a].x - nodes[b].x, nodes[a].z - nodes[b].z) * costMult;
+          adj[a].push({ to: b, w, edgeKind, meta });
+          adj[b].push({ to: a, w, edgeKind, meta });
+        };
+
+        const ixMin = Math.floor(Math.min(sx, tx) / G1) - 1;
+        const ixMax = Math.ceil(Math.max(sx, tx) / G1) + 1;
+        const izMin = Math.floor(Math.min(sz, tz) / G1) - 1;
+        const izMax = Math.ceil(Math.max(sz, tz) / G1) + 1;
+        // Safety cap on grid span so huge routes stay < 2ms
+        const cIxMin = Math.max(ixMin, Math.round(sx / G1) - 10);
+        const cIxMax = Math.min(ixMax, Math.round(sx / G1) + 10);
+        const cIzMin = Math.max(izMin, Math.round(sz / G1) - 10);
+        const cIzMax = Math.min(izMax, Math.round(sz / G1) + 10);
+
+        const gridIds = new Map();
+        const gKey = (ix, iz) => ix + "," + iz;
+        for (let iz = cIzMin; iz <= cIzMax; iz++) {
+          for (let ix = cIxMin; ix <= cIxMax; ix++) {
+            const p = solveRoadIntersection(ix, iz);
+            const id = addNode(p.x, p.z, { kind: "grid", ix, iz });
+            gridIds.set(gKey(ix, iz), id);
+          }
+        }
+        for (let iz = cIzMin; iz <= cIzMax; iz++) {
+          for (let ix = cIxMin; ix <= cIxMax; ix++) {
+            const cur = gridIds.get(gKey(ix, iz));
+            const right = gridIds.get(gKey(ix + 1, iz));
+            const down = gridIds.get(gKey(ix, iz + 1));
+            if (right !== undefined) link(cur, right, 1.0, "fam1", { idx: iz });
+            if (down !== undefined) link(cur, down, 1.0, "fam0", { idx: ix });
+          }
+        }
+
+        // Greenlands road polyline nodes & intersections
+        const glNodeMap = new Map();
+        const glKey = (x, z) => Math.round(x) + "," + Math.round(z);
+        for (const rd of GL_ROADS) {
+          let prevId = -1;
+          for (const pt of rd.pts) {
+            const k = glKey(pt[0], pt[1]);
+            let id = glNodeMap.get(k);
+            if (id === undefined) {
+              id = addNode(pt[0], pt[1], { kind: "gl" });
+              glNodeMap.set(k, id);
+            }
+            if (prevId >= 0) link(prevId, id, rd.style === "dirt" ? 1.08 : 1.0, "direct");
+            prevId = id;
+          }
+        }
+        // Connect Greenlands Western Gateway (700, -4725.5) into FAM[1] iz=-10 road
+        const gwId = glNodeMap.get(glKey(700, -4725.5));
+        if (gwId !== undefined) {
+          const fam10Z = centerOf(FAM[1], -10, 700);
+          const famJoin = addNode(700, fam10Z, { kind: "fam1", idx: -10 });
+          link(gwId, famJoin, 1.0, "direct");
+          const g1 = gridIds.get(gKey(1, -10));
+          const g2 = gridIds.get(gKey(2, -10));
+          if (g1 !== undefined) link(famJoin, g1, 1.0, "fam1", { idx: -10 });
+          if (g2 !== undefined) link(famJoin, g2, 1.0, "fam1", { idx: -10 });
+        }
+
+        const startId = addNode(sx, sz, { kind: "end" });
+        const endId = addNode(tx, tz, { kind: "end" });
+        // Connect start/end onto nearest road edges (grid + Greenlands)
+        const connectEndpoint = (epId, px, pz) => {
+          const candidates = [];
+          const baseIx = Math.round(px / G1), baseIz = Math.round(pz / G1);
+          for (let dx = -1; dx <= 1; dx++) {
+            const ix = baseIx + dx;
+            const c = centerOf(FAM[0], ix, pz);
+            const izA = Math.floor(pz / G1), izB = izA + 1;
+            const na = gridIds.get(gKey(ix, izA)), nb = gridIds.get(gKey(ix, izB));
+            if (na !== undefined && nb !== undefined) {
+              candidates.push({ d: Math.abs(px - c), x: c, z: pz, na, nb, kind: "fam0", idx: ix });
+            }
+          }
+          for (let dz = -1; dz <= 1; dz++) {
+            const iz = baseIz + dz;
+            const c = centerOf(FAM[1], iz, px);
+            const ixA = Math.floor(px / G1), ixB = ixA + 1;
+            const na = gridIds.get(gKey(ixA, iz)), nb = gridIds.get(gKey(ixB, iz));
+            if (na !== undefined && nb !== undefined) {
+              candidates.push({ d: Math.abs(pz - c), x: px, z: c, na, nb, kind: "fam1", idx: iz });
+            }
+          }
+          for (const rd of GL_ROADS) {
+            for (let i = 0; i < rd.pts.length - 1; i++) {
+              const a = rd.pts[i], b = rd.pts[i + 1];
+              const pr = projSegPt(px, pz, a[0], a[1], b[0], b[1]);
+              const na = glNodeMap.get(glKey(a[0], a[1]));
+              const nb = glNodeMap.get(glKey(b[0], b[1]));
+              if (na !== undefined && nb !== undefined) {
+                candidates.push({ d: pr.d, x: pr.x, z: pr.z, na, nb, kind: "direct", idx: 0 });
+              }
+            }
+          }
+          candidates.sort((a, b) => a.d - b.d);
+          const pickN = Math.min(2, candidates.length);
+          for (let k = 0; k < pickN; k++) {
+            const cand = candidates[k];
+            const jId = addNode(cand.x, cand.z, { kind: "proj" });
+            link(epId, jId, 1.38, "direct");
+            link(jId, cand.na, 1.0, cand.kind, { idx: cand.idx });
+            link(jId, cand.nb, 1.0, cand.kind, { idx: cand.idx });
+          }
+          link(startId, endId, 1.48, "direct"); // direct off-road shortcut penalized so roads are preferred
+        };
+        connectEndpoint(startId, sx, sz);
+        connectEndpoint(endId, tx, tz);
+
+        // A* over nodes
+        const N = nodes.length;
+        const gCost = new Float64Array(N).fill(1e18);
+        const fCost = new Float64Array(N).fill(1e18);
+        const prev = new Int32Array(N).fill(-1);
+        const prevEdge = new Array(N).fill(null);
+        const closed = new Uint8Array(N);
+        gCost[startId] = 0;
+        fCost[startId] = directDist;
+        const open = [startId];
+        while (open.length) {
+          let bi = 0;
+          for (let i = 1; i < open.length; i++) if (fCost[open[i]] < fCost[open[bi]]) bi = i;
+          const u = open[bi];
+          open[bi] = open[open.length - 1];
+          open.pop();
+          if (u === endId) break;
+          if (closed[u]) continue;
+          closed[u] = 1;
+          for (const ed of adj[u]) {
+            if (closed[ed.to]) continue;
+            const ng = gCost[u] + ed.w;
+            if (ng < gCost[ed.to]) {
+              gCost[ed.to] = ng;
+              fCost[ed.to] = ng + Math.hypot(tx - nodes[ed.to].x, tz - nodes[ed.to].z);
+              prev[ed.to] = u;
+              prevEdge[ed.to] = ed;
+              open.push(ed.to);
+            }
+          }
+        }
+
+        const chain = [];
+        for (let cur = endId; cur !== -1; cur = prev[cur]) chain.push(cur);
+        chain.reverse();
+        if (chain.length < 2) {
+          return { mode: "TRAIL", aerial: false, pts: [{ x: sx, z: sz }, { x: tx, z: tz }], nextIdx: 1, totalDist: directDist };
+        }
+        const pts = [{ x: sx, z: sz }];
+        let usedRoad = false;
+        for (let i = 1; i < chain.length; i++) {
+          const a = nodes[chain[i - 1]], b = nodes[chain[i]], ed = prevEdge[chain[i]];
+          if (ed && ed.edgeKind === "fam0") {
+            usedRoad = true;
+            sampleFamRoadPts(0, ed.meta.idx, a.z, b.z, pts);
+          } else if (ed && ed.edgeKind === "fam1") {
+            usedRoad = true;
+            sampleFamRoadPts(1, ed.meta.idx, a.x, b.x, pts);
+          } else if (b.meta && (b.meta.kind === "gl" || b.meta.kind === "grid" || b.meta.kind === "proj")) {
+            usedRoad = true;
+          }
+          pts.push({ x: b.x, z: b.z });
+        }
+        // Deduplicate near-identical points
+        const clean = [pts[0]];
+        for (let i = 1; i < pts.length; i++) {
+          const last = clean[clean.length - 1];
+          if (Math.hypot(pts[i].x - last.x, pts[i].z - last.z) > 6 || i === pts.length - 1) clean.push(pts[i]);
+        }
+        let totalDist = 0;
+        for (let i = 1; i < clean.length; i++) totalDist += Math.hypot(clean[i].x - clean[i - 1].x, clean[i].z - clean[i - 1].z);
+        return {
+          mode: usedRoad ? "ROAD" : "TRAIL",
+          aerial: false,
+          pts: clean,
+          nextIdx: clean.length > 1 ? 1 : 0,
+          totalDist,
+        };
+      }
+
+      function recomputeGpsRoute() {
+        if (!gpsTarget) return;
+        gpsRoute = computeGpsRoute(car.x, car.z, gpsTarget.x, gpsTarget.z, !!glider.on);
+        gpsRoute.lastRerouteAt = game.t;
+        if ($("gpsModeTag")) $("gpsModeTag").textContent = gpsRoute.mode;
+      }
+
+      function setGpsTarget(x, z, name, col = "#d6452f", id = "", opts = {}) {
         gpsTarget = { x, z, name, col, id, arrived: false };
+        if (typeof progress !== "undefined") progress.gpsDest = { x, z, name, col, id };
         const gy = groundAt(x, z);
         gpsBeacon.position.set(x, gy + 0.8, z);
         gpsBeacon.visible = true;
+        recomputeGpsRoute();
+        document.body.classList.add("gps-on");
         const hud = $("gpsHud");
         if (hud) {
-          $("gpsName").textContent = name;
-          $("gpsDist").textContent = `${Math.round(Math.hypot(x - car.x, z - car.z))}m away`;
+          if ($("gpsName")) $("gpsName").textContent = name;
+          if ($("gpsDist")) $("gpsDist").textContent = `${Math.round(Math.hypot(x - car.x, z - car.z))}m · ${gpsRoute.mode}`;
+          if ($("gpsModeTag")) $("gpsModeTag").textContent = gpsRoute.mode;
           hud.classList.add("show");
         }
-        toast(`🧭 GPS set: ${name}`);
+        if (!opts.silent) {
+          toast(`🧭 GPS set: ${name} (${gpsRoute.mode})`);
+          saveProgress();
+        }
         if ($("atlasModal")?.classList.contains("show")) renderAtlas();
       }
-      function clearGpsTarget() {
+
+      function clearGpsTarget(silent = false) {
         gpsTarget = null;
+        gpsRoute = { mode: "TRAIL", pts: [], nextIdx: 1, totalDist: 0, aerial: false, lastRerouteAt: 0 };
+        if (typeof progress !== "undefined") progress.gpsDest = null;
         gpsBeacon.visible = false;
+        for (const m of gpsGuideMarkers) m.visible = false;
+        document.body.classList.remove("gps-on");
         const hud = $("gpsHud");
         if (hud) hud.classList.remove("show");
+        if (!silent) saveProgress();
         if ($("atlasModal")?.classList.contains("show")) renderAtlas();
       }
-      function renderAtlas() {
+
+      function updateGpsNavigation(dt) {
+        if (!gpsTarget) {
+          document.body.classList.remove("gps-on");
+          for (const m of gpsGuideMarkers) m.visible = false;
+          return;
+        }
+        const inInterior = (typeof museumState !== "undefined" && museumState.active) || (typeof homeState !== "undefined" && homeState.active) || (typeof dreamState !== "undefined" && dreamState.active);
+        gpsBeacon.visible = !inInterior;
+        if (inInterior) {
+          for (const m of gpsGuideMarkers) m.visible = false;
+          return;
+        }
+        document.body.classList.add("gps-on");
+        gpsBeacon.rotation.y = game.t * 1.4;
+
+        // Auto-switch between road/trail and aerial GPS when taking off or landing
+        if (!!glider.on !== !!gpsRoute.aerial || !gpsRoute.pts || gpsRoute.pts.length < 2) {
+          recomputeGpsRoute();
+        }
+
+        // Advance waypoint along active route
+        while (gpsRoute.nextIdx < gpsRoute.pts.length - 1) {
+          const wp = gpsRoute.pts[gpsRoute.nextIdx];
+          if (Math.hypot(wp.x - car.x, wp.z - car.z) < (glider.on ? 48 : 28)) gpsRoute.nextIdx++;
+          else break;
+        }
+
+        // Reroute automatically if player strays > 85m off current route segment
+        if (!glider.on && game.t - (gpsRoute.lastRerouteAt || 0) > 2.2 && gpsRoute.pts.length >= 2) {
+          const iA = Math.max(0, gpsRoute.nextIdx - 1), iB = Math.min(gpsRoute.pts.length - 1, gpsRoute.nextIdx);
+          const pr = projSegPt(car.x, car.z, gpsRoute.pts[iA].x, gpsRoute.pts[iA].z, gpsRoute.pts[iB].x, gpsRoute.pts[iB].z);
+          if (pr.d > 85) recomputeGpsRoute();
+        }
+
+        const nextWp = gpsRoute.pts[Math.min(gpsRoute.nextIdx, gpsRoute.pts.length - 1)] || gpsTarget;
+        const dx = nextWp.x - car.x, dz = nextWp.z - car.z;
+        const directDist = Math.hypot(gpsTarget.x - car.x, gpsTarget.z - car.z);
+        let routeRem = Math.hypot(dx, dz);
+        for (let i = gpsRoute.nextIdx + 1; i < gpsRoute.pts.length; i++) {
+          routeRem += Math.hypot(gpsRoute.pts[i].x - gpsRoute.pts[i - 1].x, gpsRoute.pts[i].z - gpsRoute.pts[i - 1].z);
+        }
+
+        const Fh = -Math.sin(car.heading), Fz = -Math.cos(car.heading);
+        const Rh = Math.cos(car.heading), Rz = -Math.sin(car.heading);
+        const relAng = Math.atan2(dx * Rh + dz * Rz, dx * Fh + dz * Fz);
+        if ($("gpsArrow")) $("gpsArrow").style.transform = `rotate(${(relAng * 180) / Math.PI}deg)`;
+        if ($("gpsDist")) {
+          const shownDist = gpsRoute.mode === "ROAD" ? Math.max(directDist, routeRem) : directDist;
+          $("gpsDist").textContent = `${Math.round(shownDist)}m away`;
+        }
+        if ($("gpsModeTag")) $("gpsModeTag").textContent = gpsRoute.mode;
+
+        // Position 3D guiding markers along next 4 waypoints
+        for (let i = 0; i < gpsGuideMarkers.length; i++) {
+          const idx = gpsRoute.nextIdx + i;
+          const m = gpsGuideMarkers[i];
+          if (idx >= gpsRoute.pts.length) {
+            m.visible = false;
+            continue;
+          }
+          const p = gpsRoute.pts[idx];
+          const nx = gpsRoute.pts[Math.min(idx + 1, gpsRoute.pts.length - 1)];
+          const gy = glider.on ? Math.max(car.y - 4, groundAt(p.x, p.z) + 12) : groundAt(p.x, p.z) + 0.65;
+          m.position.set(p.x, gy + Math.sin(game.t * 3 + i) * 0.25, p.z);
+          if (nx && (nx.x !== p.x || nx.z !== p.z)) {
+            m.rotation.y = Math.atan2(-(nx.x - p.x), -(nx.z - p.z));
+          }
+          m.visible = Math.hypot(p.x - car.x, p.z - car.z) < 480;
+        }
+
+        // Arrival check
+        if (directDist < (glider.on ? 38 : 25) && !gpsTarget.arrived) {
+          gpsTarget.arrived = true;
+          const arrivedName = gpsTarget.name;
+          if (typeof recordChime === "function") recordChime();
+          spawnBurst(carPos.clone().add(V3().set(0, 1.8, 0)), "#1f9a8a", 34);
+          showTip("🧭 Destination Reached", arrivedName, "You have arrived! Press Z anytime to pick another destination on the World Map.", 4400);
+          toast(`🧭 Arrived at ${arrivedName}!`);
+          clearGpsTarget();
+        }
+      }
+
+      /* ---- Cached Terrain Layer & Interactive Map Controller ---- */
+      let _atlasTerrainCanvas = null;
+      let _atlasTerrainKey = "";
+
+      function getAtlasLocations() {
+        const list = [];
+        const foundGl = new Set(progress.greenlandsFound || []);
+        // 1. Personal Player Home (permanent)
+        list.push({
+          id: "my_home",
+          cat: "home",
+          name: `MY HOME (Lv.${progress.home?.level || 1})`,
+          sub: "Personal Residence · Garage, Garden & Interior",
+          desc: "Your permanent Paper World residence East of Origin Town. Enter to rest, customize decor, view collections, tend the garden & read mailbox letters.",
+          x: HOME_POS.x,
+          z: HOME_POS.z,
+          icon: "🏠",
+          col: "#f2c230",
+          discovered: true,
+        });
+        // 2. Origin Town & Grand Collection Museum
+        list.push({
+          id: "origin_town",
+          cat: "villages",
+          name: "Origin Town Square",
+          sub: "Starting Town & Music Streets",
+          desc: "Bustling paper town square where every journey begins—surrounded by music-painted roads and paper cafés.",
+          x: -10,
+          z: -5560,
+          icon: "🏘",
+          col: "#f0c9a0",
+          discovered: true,
+        });
+        if (typeof museumPavilion !== "undefined" && museumPavilion) {
+          list.push({
+            id: "grand_museum",
+            cat: "villages",
+            name: "Grand Collection Museum",
+            sub: "8 Exhibition Wings · Origami Gallery",
+            desc: "Walk inside the Grand Pavilion to view unlocked vehicles, birds, kites, companions, trophies & Memory Album highlights.",
+            x: museumPavilion.x,
+            z: museumPavilion.z,
+            icon: "🏛",
+            col: "#1f9a8a",
+            discovered: true,
+          });
+        }
+        // 3. All 10 Greenlands Landmarks (real coordinates)
+        for (const lm of GL_LANDMARKS) {
+          const cat = lm.id === "forgotten_farm" ? "secrets" : "villages";
+          list.push({
+            id: lm.id,
+            cat,
+            name: lm.name,
+            sub: `${lm.cat} · ${lm.jp}`,
+            desc: lm.desc,
+            x: lm.x,
+            z: lm.z,
+            icon: lm.icon,
+            col: foundGl.has(lm.id) ? "#f2c230" : lm.col,
+            discovered: foundGl.has(lm.id),
+          });
+        }
+        // 4. Active Mission Beacon
+        if (typeof activeBeacon !== "undefined" && activeBeacon.active) {
+          const am = typeof getActiveMission === "function" ? getActiveMission() : null;
+          list.push({
+            id: "active_mission_beacon",
+            cat: "missions",
+            name: am ? `Mission: ${am.title}` : "Active Mission Beacon",
+            sub: am ? am.obj : "Timed Driving Objective",
+            desc: am ? am.desc : "Active mission objective marker.",
+            x: activeBeacon.pos.x,
+            z: activeBeacon.pos.z,
+            icon: "🏁",
+            col: "#d6452f",
+            discovered: true,
+          });
+        }
+        // 5. Flying Challenges (Precision Pad & Sky Rings)
+        if (typeof precisionPad !== "undefined" && precisionPad.g && precisionPad.g.visible) {
+          list.push({
+            id: "precision_pad",
+            cat: "flying",
+            name: "Precision Landing Pad",
+            sub: "Flying Challenge Target",
+            desc: "Touch down cleanly onto the target pad while flying a paper plane, bird, or kite for bonus XP and Gold.",
+            x: precisionPad.pos.x,
+            z: precisionPad.pos.z,
+            icon: "🎯",
+            col: "#1f9a8a",
+            discovered: true,
+          });
+        }
+        if (typeof skyRings !== "undefined") {
+          let ringIdx = 0;
+          for (const r of skyRings) {
+            if (!r.g || !r.g.visible) continue;
+            ringIdx++;
+            if (ringIdx > 4) break;
+            list.push({
+              id: `sky_ring_${ringIdx}`,
+              cat: "flying",
+              name: `Sky Ring #${ringIdx}`,
+              sub: "Aerial Boost & Feather Challenge",
+              desc: "Fly through golden sky rings high above the hills for speed boosts, XP, and Ancient Feathers.",
+              x: r.pos.x,
+              z: r.pos.z,
+              icon: "⭕",
+              col: "#67b7f7",
+              discovered: true,
+            });
+          }
+        }
+        // 6. Active Event Pickup
+        if (typeof eventSystem !== "undefined" && eventSystem.active && eventSystem.pickupActive) {
+          list.push({
+            id: "active_event_pickup",
+            cat: "events",
+            name: `${eventSystem.active.name} Pickup`,
+            sub: "Limited-Time World Event Treasure",
+            desc: eventSystem.active.desc || "Reach the active world event beacon before the event concludes!",
+            x: eventSystem.pickupPos.x,
+            z: eventSystem.pickupPos.z,
+            icon: eventSystem.active.icon || "☄",
+            col: "#ff8c42",
+            discovered: true,
+          });
+        }
+        // 7. Loaded Dream Cottages, Shrines, Lore Posts, POIs, Golden Records
+        const seenIds = new Set(list.map((it) => it.id));
+        if (typeof dreamCottages !== "undefined") {
+          for (const dc of dreamCottages) {
+            const id = dc.key || `dc_${Math.round(dc.x)}_${Math.round(dc.z)}`;
+            if (seenIds.has(id)) continue;
+            seenIds.add(id);
+            list.push({
+              id,
+              cat: "missions",
+              name: "Paper Dream Cottage",
+              sub: "Gateway to Dream Realm",
+              desc: "Walk up and press E to enter the floating Dream Realm Sanctuary and hunt Dream Star Crystals.",
+              x: dc.x,
+              z: dc.z,
+              icon: "🛏",
+              col: "#8c6fd8",
+              discovered: true,
+            });
+          }
+        }
+        for (const sh of shrines) {
+          if (seenIds.has(sh.key)) continue;
+          seenIds.add(sh.key);
+          list.push({
+            id: sh.key,
+            cat: "secrets",
+            name: sh.done ? "Restored Paper Shrine" : "Hidden Torii Shrine",
+            sub: sh.done ? "Sanctuary Awakened" : "Unclaimed Secret Shrine",
+            desc: "Vermilion torii shrine tucked off the beaten path guarding Gold, rare Crystals, and Maestro Kaito's workshop artifacts.",
+            x: sh.x,
+            z: sh.z,
+            icon: "⛩",
+            col: sh.done ? "#9ec4bd" : "#9b59b6",
+            discovered: !!sh.done,
+          });
+        }
+        for (const lp of lorePosts) {
+          if (lp.taken || seenIds.has(lp.key)) continue;
+          seenIds.add(lp.key);
+          list.push({
+            id: lp.key,
+            cat: "secrets",
+            name: "Maestro Kaito Postcard",
+            sub: "Lore Post · Countryside Secret",
+            desc: "An ink-sealed postcard resting on a wooden post with stories of Paper World.",
+            x: lp.x,
+            z: lp.z,
+            icon: "✉",
+            col: "#d6452f",
+            discovered: false,
+          });
+        }
+        for (const c of chunks.values()) {
+          for (const q of c.pois) {
+            if (seenIds.has(q.key)) continue;
+            seenIds.add(q.key);
+            const isKnown = visited.has(q.key) || discovered.has(q.name);
+            list.push({
+              id: q.key,
+              cat: "villages",
+              name: isKnown ? q.name : "Unexplored Landmark",
+              sub: isKnown ? "Discovered Place" : "Unexplored Star Marker",
+              desc: isKnown ? `Discovered landmark: ${q.name}.` : "Unexplored point of interest—drive or fly closer to uncover what waits here!",
+              x: q.x,
+              z: q.z,
+              icon: isKnown ? "★" : "✦",
+              col: isKnown ? "#f2c230" : "#e8a825",
+              discovered: isKnown,
+            });
+          }
+          for (const r of c.records) {
+            if (r.taken) continue;
+            const rid = `rec_${Math.round(r.g.position.x)}_${Math.round(r.g.position.z)}`;
+            if (seenIds.has(rid)) continue;
+            seenIds.add(rid);
+            list.push({
+              id: rid,
+              cat: "events",
+              name: "Golden Record",
+              sub: "Collectible Music Disc",
+              desc: "Collectible golden disc perched on scenic overlooks, ramps, or monuments.",
+              x: r.g.position.x,
+              z: r.g.position.z,
+              icon: "◉",
+              col: "#f2c230",
+              discovered: true,
+            });
+          }
+        }
+        return list;
+      }
+
+      function setAtlasPreset(preset) {
+        if (preset === "greenlands") {
+          atlasState.mode = "greenlands";
+          atlasState.centerX = 1660;
+          atlasState.centerZ = -4740;
+          atlasState.spanX = 2150;
+        } else if (preset === "me") {
+          atlasState.mode = "world";
+          atlasState.centerX = car.x;
+          atlasState.centerZ = car.z;
+          atlasState.spanX = Math.min(atlasState.spanX, 1500);
+        } else if (preset === "home") {
+          atlasState.mode = "world";
+          atlasState.centerX = HOME_POS.x;
+          atlasState.centerZ = HOME_POS.z;
+          atlasState.spanX = 950;
+          atlasState.selectedId = "my_home";
+        } else {
+          atlasState.mode = "world";
+          atlasState.centerX = 860;
+          atlasState.centerZ = -5020;
+          atlasState.spanX = 3300;
+        }
+        renderAtlas();
+      }
+
+      function renderAtlasTerrain(bounds, W, H) {
+        const key = `${Math.round(bounds.minX / 8)},${Math.round(bounds.maxX / 8)},${Math.round(bounds.minZ / 8)},${Math.round(bounds.maxZ / 8)}`;
+        if (_atlasTerrainCanvas && _atlasTerrainKey === key) return _atlasTerrainCanvas;
+        const rw = 260, rh = Math.max(120, Math.round((260 * H) / Math.max(1, W)));
+        if (!_atlasTerrainCanvas) _atlasTerrainCanvas = document.createElement("canvas");
+        _atlasTerrainCanvas.width = rw;
+        _atlasTerrainCanvas.height = rh;
+        const tctx = _atlasTerrainCanvas.getContext("2d");
+        const img = tctx.createImageData(rw, rh);
+        const d = img.data;
+        const spanX = bounds.maxX - bounds.minX;
+        const spanZ = bounds.maxZ - bounds.minZ;
+        for (let py = 0; py < rh; py++) {
+          const z = bounds.minZ + (py / rh) * spanZ;
+          for (let px = 0; px < rw; px++) {
+            const x = bounds.minX + (px / rw) * spanX;
+            let c;
+            const gl = greenlandsM(x, z);
+            if (gl > 0.25 && glWaterSample(x, z).edge < 0) c = [92, 206, 214];
+            else if (gl > 0.36) {
+              if (Math.hypot(x - 2110, z + 4560) < 95) c = [240, 174, 210];
+              else if (Math.hypot(x - 1320, z + 4580) < 120) c = [242, 216, 126];
+              else c = [150, 214, 128];
+            } else {
+              const b = baseH(x, z), m = mountainM(x, z), tw = townM(x, z);
+              if (m > 0.3) c = m > 0.72 ? [246, 244, 250] : [201, 192, 216];
+              else if (b < WATER_Y) c = [148, 216, 222];
+              else if (b < WATER_Y + 1) c = [240, 225, 185];
+              else if (tw > 0.5) c = [241, 209, 169];
+              else if (cherryM(x, z) > 0.5) c = [247, 202, 215];
+              else if (meadowM(x, z) > 0.5) c = [250, 192, 222];
+              else if (forestM(x, z, tw) > 0.45) c = [125, 186, 102];
+              else c = [212, 232, 152];
+            }
+            const k = (py * rw + px) * 4;
+            d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
+          }
+        }
+        tctx.putImageData(img, 0, 0);
+        _atlasTerrainKey = key;
+        return _atlasTerrainCanvas;
+      }
+
+      function getAtlasBounds(W, H) {
+        const aspect = H / Math.max(1, W);
+        const halfX = atlasState.spanX * 0.5;
+        const halfZ = halfX * aspect;
+        return {
+          minX: atlasState.centerX - halfX,
+          maxX: atlasState.centerX + halfX,
+          minZ: atlasState.centerZ - halfZ,
+          maxZ: atlasState.centerZ + halfZ,
+        };
+      }
+
+      function bindAtlasControls() {
+        if (atlasState.eventsBound) return;
+        atlasState.eventsBound = true;
         const cv = $("atlasCanvas");
         if (!cv) return;
-        const ctx = cv.getContext("2d");
-        const W = cv.width,
-          H = cv.height;
-        const isGl = atlasMode === "greenlands";
-        const minX = isGl ? 680 : -2600,
-          maxX = isGl ? 2560 : 3200;
-        const minZ = isGl ? -5560 : -7200,
-          maxZ = isGl ? -3960 : -2400;
-        const toX = (x) => ((x - minX) / (maxX - minX)) * (W - 44) + 22;
-        const toY = (z) => ((z - minZ) / (maxZ - minZ)) * (H - 44) + 22;
-        const fromPt = (px, py) => ({
-          x: minX + ((px - 22) / (W - 44)) * (maxX - minX),
-          z: minZ + ((py - 22) / (H - 44)) * (maxZ - minZ),
+
+        let pointers = new Map();
+        let dragStart = null;
+        let pinchDist = 0;
+
+        cv.addEventListener("pointerdown", (e) => {
+          cv.setPointerCapture(e.pointerId);
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (pointers.size === 1) {
+            dragStart = {
+              x: e.clientX,
+              y: e.clientY,
+              cx: atlasState.centerX,
+              cz: atlasState.centerZ,
+              moved: 0,
+            };
+            cv.classList.add("dragging");
+          } else if (pointers.size === 2) {
+            const pts = [...pointers.values()];
+            pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          }
         });
 
-        // Parchment watercolor backdrop
-        ctx.fillStyle = "#f7f1e1";
-        ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = isGl ? "rgba(130, 206, 112, 0.24)" : "rgba(191, 224, 122, 0.22)";
-        ctx.fillRect(14, 14, W - 28, H - 28);
+        cv.addEventListener("pointermove", (e) => {
+          if (!pointers.has(e.pointerId)) return;
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          const rect = cv.getBoundingClientRect();
+          if (pointers.size === 2) {
+            const pts = [...pointers.values()];
+            const nd = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            if (pinchDist > 10 && nd > 10) {
+              const factor = pinchDist / nd;
+              atlasState.spanX = clamp(atlasState.spanX * factor, 360, 8500);
+              pinchDist = nd;
+              renderAtlas();
+            }
+          } else if (dragStart) {
+            const dx = e.clientX - dragStart.x;
+            const dy = e.clientY - dragStart.y;
+            dragStart.moved = Math.max(dragStart.moved, Math.hypot(dx, dy));
+            if (dragStart.moved > 4) {
+              const metersPerPx = atlasState.spanX / Math.max(1, rect.width);
+              atlasState.centerX = dragStart.cx - dx * metersPerPx;
+              atlasState.centerZ = dragStart.cz - dy * metersPerPx;
+              renderAtlas();
+            }
+          }
+        });
 
-        // Cartographic grid
+        const endPtr = (e) => {
+          const wasClick = pointers.size === 1 && dragStart && dragStart.moved < 8;
+          pointers.delete(e.pointerId);
+          cv.classList.remove("dragging");
+          if (wasClick) handleAtlasTap(e.clientX, e.clientY);
+          if (pointers.size === 0) dragStart = null;
+        };
+        cv.addEventListener("pointerup", endPtr);
+        cv.addEventListener("pointercancel", endPtr);
+
+        cv.addEventListener("wheel", (e) => {
+          e.preventDefault();
+          const rect = cv.getBoundingClientRect();
+          const fx = (e.clientX - rect.left) / Math.max(1, rect.width);
+          const fy = (e.clientY - rect.top) / Math.max(1, rect.height);
+          const oldBounds = getAtlasBounds(cv.width, cv.height);
+          const wx = oldBounds.minX + fx * (oldBounds.maxX - oldBounds.minX);
+          const wz = oldBounds.minZ + fy * (oldBounds.maxZ - oldBounds.minZ);
+          const factor = e.deltaY > 0 ? 1.18 : 0.85;
+          atlasState.spanX = clamp(atlasState.spanX * factor, 360, 8500);
+          const newSpanZ = atlasState.spanX * (cv.height / Math.max(1, cv.width));
+          atlasState.centerX = wx - (fx - 0.5) * atlasState.spanX;
+          atlasState.centerZ = wz - (fy - 0.5) * newSpanZ;
+          renderAtlas();
+        }, { passive: false });
+
+        document.querySelectorAll("[data-mapcat]").forEach((b) => {
+          b.onclick = () => {
+            atlasState.cat = b.dataset.mapcat;
+            renderAtlas();
+          };
+        });
+        if ($("atlasModeWorldBtn")) $("atlasModeWorldBtn").onclick = () => setAtlasPreset("world");
+        if ($("atlasModeGreenBtn")) $("atlasModeGreenBtn").onclick = () => setAtlasPreset("greenlands");
+        if ($("atlasCenterMeBtn")) $("atlasCenterMeBtn").onclick = () => setAtlasPreset("me");
+        if ($("atlasFocusHomeBtn")) $("atlasFocusHomeBtn").onclick = () => setAtlasPreset("home");
+        if ($("atlasToggleListBtn")) $("atlasToggleListBtn").onclick = () => {
+          atlasState.drawerCollapsed = !atlasState.drawerCollapsed;
+          if ($("atlasMain")) $("atlasMain").classList.toggle("drawer-collapsed", atlasState.drawerCollapsed);
+          setTimeout(renderAtlas, 20);
+        };
+        if ($("atlasZoomInBtn")) $("atlasZoomInBtn").onclick = () => {
+          atlasState.spanX = clamp(atlasState.spanX * 0.72, 360, 8500);
+          renderAtlas();
+        };
+        if ($("atlasZoomOutBtn")) $("atlasZoomOutBtn").onclick = () => {
+          atlasState.spanX = clamp(atlasState.spanX * 1.38, 360, 8500);
+          renderAtlas();
+        };
+        if ($("atlasResetViewBtn")) $("atlasResetViewBtn").onclick = () => setAtlasPreset(atlasState.mode);
+        if ($("atlasSelectLocBtn")) $("atlasSelectLocBtn").onclick = () => {
+          atlasState.selectMode = !atlasState.selectMode;
+          if (!atlasState.selectMode) atlasState.pendingDest = null;
+          renderAtlas();
+        };
+        if ($("atlasCancelSelBtn")) $("atlasCancelSelBtn").onclick = () => {
+          atlasState.selectMode = false;
+          atlasState.pendingDest = null;
+          renderAtlas();
+        };
+        if ($("atlasConfirmSelBtn")) $("atlasConfirmSelBtn").onclick = () => {
+          if (!atlasState.pendingDest) return;
+          const d = atlasState.pendingDest;
+          atlasState.selectMode = false;
+          atlasState.pendingDest = null;
+          setGpsTarget(d.x, d.z, d.name, d.col || "#d6452f", d.id || "");
+          renderAtlas();
+        };
+      }
+
+      function handleAtlasTap(clientX, clientY) {
+        const cv = $("atlasCanvas");
+        if (!cv) return;
+        const rect = cv.getBoundingClientRect();
+        const cx = ((clientX - rect.left) / Math.max(1, rect.width)) * cv.width;
+        const cy = ((clientY - rect.top) / Math.max(1, rect.height)) * cv.height;
+        const bounds = getAtlasBounds(cv.width, cv.height);
+        const toX = (x) => ((x - bounds.minX) / (bounds.maxX - bounds.minX)) * cv.width;
+        const toY = (z) => ((z - bounds.minZ) / (bounds.maxZ - bounds.minZ)) * cv.height;
+        const wx = bounds.minX + (cx / cv.width) * (bounds.maxX - bounds.minX);
+        const wz = bounds.minZ + (cy / cv.height) * (bounds.maxZ - bounds.minZ);
+
+        const locs = getAtlasLocations().filter((l) => atlasState.cat === "all" || l.cat === atlasState.cat);
+        let best = null, bestD = 28;
+        for (const loc of locs) {
+          const d = Math.hypot(cx - toX(loc.x), cy - toY(loc.z));
+          if (d < bestD) { bestD = d; best = loc; }
+        }
+        if (atlasState.selectMode) {
+          if (best) {
+            atlasState.selectedId = best.id;
+            atlasState.pendingDest = { x: best.x, z: best.z, name: best.name, col: best.col, id: best.id };
+          } else {
+            const reg = regionAt(wx, wz);
+            atlasState.pendingDest = {
+              x: wx,
+              z: wz,
+              name: `${reg?.name || "Paper World"} Pin`,
+              col: "#d6452f",
+              id: "",
+            };
+          }
+          renderAtlas();
+        } else if (best) {
+          atlasState.selectedId = best.id;
+          renderAtlas();
+        }
+      }
+
+      function renderAtlas() {
+        bindAtlasControls();
+        const cv = $("atlasCanvas");
+        const wrap = $("atlasMapWrap");
+        if (!cv) return;
+        if (wrap && wrap.clientWidth > 60 && wrap.clientHeight > 60) {
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          const tw = Math.round(wrap.clientWidth * dpr);
+          const th = Math.round(wrap.clientHeight * dpr);
+          if (Math.abs(cv.width - tw) > 2 || Math.abs(cv.height - th) > 2) {
+            cv.width = tw;
+            cv.height = th;
+          }
+        }
+        const ctx = cv.getContext("2d");
+        const W = cv.width, H = cv.height;
+        const bounds = getAtlasBounds(W, H);
+        const toX = (x) => ((x - bounds.minX) / (bounds.maxX - bounds.minX)) * W;
+        const toY = (z) => ((z - bounds.minZ) / (bounds.maxZ - bounds.minZ)) * H;
+
+        // 1. Parchment terrain raster backdrop
+        ctx.fillStyle = "#f4efe2";
+        ctx.fillRect(0, 0, W, H);
+        const terrainImg = renderAtlasTerrain(bounds, W, H);
+        ctx.imageSmoothingEnabled = true;
+        ctx.globalAlpha = 0.72;
+        ctx.drawImage(terrainImg, 0, 0, W, H);
+        ctx.globalAlpha = 1;
+
+        // 2. Cartographic coordinate lines
+        const step = atlasState.spanX > 2200 ? 480 : 240;
         ctx.strokeStyle = "rgba(31, 29, 43, 0.08)";
         ctx.lineWidth = 1;
-        for (let gx = 60; gx < W - 20; gx += 75) {
+        for (let gx = Math.floor(bounds.minX / step) * step; gx <= bounds.maxX; gx += step) {
+          const sx = toX(gx);
+          ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, H); ctx.stroke();
+        }
+        for (let gz = Math.floor(bounds.minZ / step) * step; gz <= bounds.maxZ; gz += step) {
+          const sy = toY(gz);
+          ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(W, sy); ctx.stroke();
+        }
+
+        // 3. Greenlands scenic aura ring
+        const grx = (GL_R / (bounds.maxX - bounds.minX)) * W;
+        ctx.strokeStyle = "rgba(31, 154, 138, 0.55)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(toX(GL_CX), toY(GL_CZ), grx, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 4. Actual curvy FAM main road grid (drawn cleanly over terrain)
+        ctx.strokeStyle = "#4b455e";
+        ctx.lineWidth = Math.max(1.8, (HALF * 1.4 / (bounds.maxX - bounds.minX)) * W);
+        const ix0 = Math.floor(bounds.minX / G1) - 1, ix1 = Math.ceil(bounds.maxX / G1) + 1;
+        const iz0 = Math.floor(bounds.minZ / G1) - 1, iz1 = Math.ceil(bounds.maxZ / G1) + 1;
+        for (let ix = ix0; ix <= ix1; ix++) {
           ctx.beginPath();
-          ctx.moveTo(gx, 14);
-          ctx.lineTo(gx, H - 14);
+          let started = false;
+          for (let z = bounds.minZ; z <= bounds.maxZ + 40; z += Math.max(32, (bounds.maxZ - bounds.minZ) / 36)) {
+            const x = centerOf(FAM[0], ix, z);
+            if (greenlandsM(x, z) > 0.45) { started = false; continue; }
+            if (!started) { ctx.moveTo(toX(x), toY(z)); started = true; }
+            else ctx.lineTo(toX(x), toY(z));
+          }
           ctx.stroke();
         }
-        for (let gy = 60; gy < H - 20; gy += 75) {
+        for (let iz = iz0; iz <= iz1; iz++) {
           ctx.beginPath();
-          ctx.moveTo(14, gy);
-          ctx.lineTo(W - 14, gy);
+          let started = false;
+          for (let x = bounds.minX; x <= bounds.maxX + 40; x += Math.max(32, (bounds.maxX - bounds.minX) / 36)) {
+            const z = centerOf(FAM[1], iz, x);
+            if (greenlandsM(x, z) > 0.45) { started = false; continue; }
+            if (!started) { ctx.moveTo(toX(x), toY(z)); started = true; }
+            else ctx.lineTo(toX(x), toY(z));
+          }
           ctx.stroke();
         }
 
-        // World mode: show existing town & Greenlands boundary
-        if (!isGl) {
-          ctx.fillStyle = "rgba(240, 201, 160, 0.45)";
-          ctx.beginPath();
-          ctx.arc(toX(0), toY(-5560), 34, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#4d455f";
-          ctx.font = "700 11px 'DM Sans',sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText("Origin Town", toX(0), toY(-5560) + 46);
-
-          // Highlight Enchanted Greenlands ring
-          const grx = (GL_R / (maxX - minX)) * (W - 44);
-          ctx.fillStyle = "rgba(116, 204, 108, 0.34)";
-          ctx.strokeStyle = "#1f9a8a";
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.arc(toX(GL_CX), toY(GL_CZ), grx, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        } else {
-          // Greenlands watercolor sub-biome washes
-          const wash = (x, z, r, col) => {
-            ctx.fillStyle = col;
-            ctx.beginPath();
-            ctx.arc(toX(x), toY(z), (r / (maxX - minX)) * (W - 44), 0, Math.PI * 2);
-            ctx.fill();
-          };
-          wash(2075, -5365, 220, "rgba(122, 150, 140, 0.35)");
-          wash(1320, -4580, 175, "rgba(242, 194, 48, 0.32)");
-          wash(2110, -4560, 155, "rgba(232, 114, 168, 0.28)");
-          wash(1680, -4325, 110, "rgba(124, 194, 66, 0.28)");
-          wash(1480, -4960, 105, "rgba(170, 214, 128, 0.35)");
-        }
-
-        // Rivers & Ponds
+        // 5. Rivers & Ponds
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         for (const rv of GL_RIVERS) {
           ctx.strokeStyle = "#48c9d4";
-          ctx.lineWidth = isGl ? 9 : 4;
+          ctx.lineWidth = Math.max(3, (18 / (bounds.maxX - bounds.minX)) * W);
           ctx.beginPath();
-          rv.pts.forEach((pt, idx) => {
-            if (idx === 0) ctx.moveTo(toX(pt[0]), toY(pt[1]));
-            else ctx.lineTo(toX(pt[0]), toY(pt[1]));
-          });
+          rv.pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(toX(pt[0]), toY(pt[1])) : ctx.lineTo(toX(pt[0]), toY(pt[1])));
           ctx.stroke();
         }
         for (const p of GL_PONDS) {
@@ -21996,185 +23340,243 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.ellipse(
-            toX(p.x),
-            toY(p.z),
-            Math.max(4, (p.rx / (maxX - minX)) * (W - 44)),
-            Math.max(4, (p.rz / (maxZ - minZ)) * (H - 44)),
-            0,
-            0,
-            Math.PI * 2,
+            toX(p.x), toY(p.z),
+            Math.max(4, (p.rx / (bounds.maxX - bounds.minX)) * W),
+            Math.max(4, (p.rz / (bounds.maxZ - bounds.minZ)) * H),
+            0, 0, Math.PI * 2,
           );
-          ctx.fill();
-          ctx.stroke();
+          ctx.fill(); ctx.stroke();
         }
 
-        // Countryside Roads
+        // 6. Greenlands roads & bridges
         for (const rd of GL_ROADS) {
-          ctx.strokeStyle = rd.style === "dirt" ? "#b98e57" : "#49435c";
-          ctx.lineWidth = isGl ? 3.5 : 1.8;
-          ctx.setLineDash(rd.style === "dirt" ? [5, 4] : []);
+          ctx.strokeStyle = rd.style === "dirt" ? "#b4864f" : "#443f56";
+          ctx.lineWidth = Math.max(2, (8 / (bounds.maxX - bounds.minX)) * W);
+          ctx.setLineDash(rd.style === "dirt" ? [6, 5] : []);
           ctx.beginPath();
-          rd.pts.forEach((pt, idx) => {
-            if (idx === 0) ctx.moveTo(toX(pt[0]), toY(pt[1]));
-            else ctx.lineTo(toX(pt[0]), toY(pt[1]));
-          });
+          rd.pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(toX(pt[0]), toY(pt[1])) : ctx.lineTo(toX(pt[0]), toY(pt[1])));
           ctx.stroke();
         }
         ctx.setLineDash([]);
-
-        // Western Gateway Connector on World Map
-        if (!isGl) {
-          ctx.strokeStyle = "#49435c";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(toX(0), toY(-4725.5));
-          ctx.lineTo(toX(700), toY(-4725.5));
-          ctx.stroke();
+        for (const br of GL_BRIDGES) {
+          ctx.save();
+          ctx.translate(toX(br.x), toY(br.z));
+          ctx.rotate(Math.atan2(br.uz, br.ux));
+          ctx.fillStyle = br.kind === "stone" ? "#9c93aa" : br.kind === "wood" ? "#9a6c3f" : "#fbf8ef";
+          ctx.strokeStyle = "#1f1d2b";
+          ctx.lineWidth = 1.4;
+          const bw = Math.max(10, (br.halfLen * 2 / (bounds.maxX - bounds.minX)) * W);
+          ctx.fillRect(-bw / 2, -4, bw, 8);
+          ctx.strokeRect(-bw / 2, -4, bw, 8);
+          ctx.restore();
         }
 
-        // Active GPS Line
-        if (gpsTarget) {
-          ctx.strokeStyle = "#d6452f";
-          ctx.lineWidth = 2.4;
-          ctx.setLineDash([7, 5]);
+        // 7. Region Labels
+        ctx.textAlign = "center";
+        ctx.font = `700 ${Math.round(Math.max(12, W * 0.013))}px 'DM Sans', sans-serif`;
+        ctx.fillStyle = "rgba(31, 29, 43, 0.72)";
+        ctx.fillText("Origin Town", toX(-10), toY(-5560) + 26);
+        ctx.fillText("Enchanted Greenlands", toX(GL_CX), toY(GL_CZ - GL_R * 0.88));
+
+        // 8. Preview Route (pending destination) & Active GPS Route
+        const drawRoute = (pts, col, isDashed = true) => {
+          if (!pts || pts.length < 2) return;
+          ctx.save();
+          ctx.strokeStyle = "#fbf8ef";
+          ctx.lineWidth = 6;
           ctx.beginPath();
-          ctx.moveTo(toX(car.x), toY(car.z));
-          ctx.lineTo(toX(gpsTarget.x), toY(gpsTarget.z));
+          pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(toX(p.x), toY(p.z)) : ctx.lineTo(toX(p.x), toY(p.z)));
           ctx.stroke();
-          ctx.setLineDash([]);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 3.2;
+          if (isDashed) ctx.setLineDash([9, 6]);
+          ctx.beginPath();
+          pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(toX(p.x), toY(p.z)) : ctx.lineTo(toX(p.x), toY(p.z)));
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        if (gpsTarget && gpsRoute.pts && gpsRoute.pts.length >= 2) {
+          drawRoute(gpsRoute.pts, "#d6452f", true);
+        }
+        let previewRoute = null;
+        if (atlasState.pendingDest) {
+          previewRoute = computeGpsRoute(car.x, car.z, atlasState.pendingDest.x, atlasState.pendingDest.z, !!glider.on);
+          drawRoute(previewRoute.pts, "#1f9a8a", true);
         }
 
-        // All 10 Greenlands Landmarks
-        const foundSet = new Set(progress.greenlandsFound || []);
-        for (const lm of GL_LANDMARKS) {
-          const lx = toX(lm.x),
-            ly = toY(lm.z);
-          const isSel = lm.id === atlasSelectedId;
-          const isFound = foundSet.has(lm.id);
+        // 9. All Filtered Markers + Permanent MY HOME
+        const allLocs = getAtlasLocations();
+        const visibleLocs = allLocs.filter((l) => l.id === "my_home" || atlasState.cat === "all" || l.cat === atlasState.cat);
+        const showLabels = atlasState.spanX < 2500;
+        for (const loc of visibleLocs) {
+          const lx = toX(loc.x), ly = toY(loc.z);
+          if (lx < -30 || lx > W + 30 || ly < -30 || ly > H + 30) continue;
+          const isSel = loc.id === atlasState.selectedId;
+          const isHome = loc.id === "my_home";
           if (isSel) {
             ctx.strokeStyle = "#d6452f";
-            ctx.lineWidth = 2.5;
+            ctx.lineWidth = 2.6;
             ctx.beginPath();
-            ctx.arc(lx, ly, isGl ? 13 : 9, 0, Math.PI * 2);
+            ctx.arc(lx, ly, isHome ? 18 : 13, 0, Math.PI * 2);
             ctx.stroke();
           }
-          ctx.fillStyle = isFound ? "#f2c230" : lm.col;
-          ctx.strokeStyle = "#1f1d2b";
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.arc(lx, ly, isGl ? 7.5 : 5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          if (isGl) {
+          if (isHome) {
+            // Distinct House Pin for MY HOME
+            ctx.fillStyle = "#f2c230";
+            ctx.strokeStyle = "#1f1d2b";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(lx, ly, 12, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#d6452f";
+            ctx.beginPath();
+            ctx.moveTo(lx, ly - 7);
+            ctx.lineTo(lx + 7, ly - 1);
+            ctx.lineTo(lx + 5, ly - 1);
+            ctx.lineTo(lx + 5, ly + 6);
+            ctx.lineTo(lx - 5, ly + 6);
+            ctx.lineTo(lx - 5, ly - 1);
+            ctx.lineTo(lx - 7, ly - 1);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
             ctx.fillStyle = "#1f1d2b";
-            ctx.font = `${isSel ? "700" : "600"} 10.5px 'DM Sans',sans-serif`;
-            ctx.textAlign = "center";
-            ctx.fillText(lm.name, lx, ly - 12);
+            ctx.font = "700 11px 'DM Sans', sans-serif";
+            ctx.fillText("MY HOME", lx, ly - 16);
+          } else {
+            ctx.fillStyle = loc.col || "#e0418f";
+            ctx.strokeStyle = "#1f1d2b";
+            ctx.lineWidth = 1.7;
+            ctx.beginPath();
+            ctx.arc(lx, ly, loc.cat === "villages" || loc.cat === "secrets" ? 7 : 5.5, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            if (showLabels || isSel) {
+              ctx.fillStyle = "#1f1d2b";
+              ctx.font = `${isSel ? "700" : "600"} 11px 'DM Sans', sans-serif`;
+              ctx.fillText(loc.name, lx, ly - 11);
+            }
           }
         }
 
-        // Player arrow
-        const px = toX(car.x),
-          py = toY(car.z);
+        // 10. Destination Pin (active or pending)
+        const activePin = atlasState.pendingDest || gpsTarget;
+        if (activePin) {
+          const dx = toX(activePin.x), dy = toY(activePin.z);
+          ctx.fillStyle = atlasState.pendingDest ? "#1f9a8a" : "#d6452f";
+          ctx.strokeStyle = "#1f1d2b";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(dx, dy);
+          ctx.lineTo(dx - 8, dy - 16);
+          ctx.arc(dx, dy - 18, 8, Math.PI, 0, false);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fbf8ef";
+          ctx.beginPath();
+          ctx.arc(dx, dy - 18, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 11. Live Rotating Player Arrow
+        const px = toX(car.x), py = toY(car.z);
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(-car.heading);
         ctx.fillStyle = "#d6452f";
         ctx.strokeStyle = "#fbf8ef";
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.moveTo(0, -10);
-        ctx.lineTo(7, 7);
-        ctx.lineTo(0, 3);
-        ctx.lineTo(-7, 7);
+        ctx.moveTo(0, -13);
+        ctx.lineTo(9, 9);
+        ctx.lineTo(0, 4);
+        ctx.lineTo(-9, 9);
         ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        ctx.fill(); ctx.stroke();
         ctx.restore();
 
-        // Compass rose
+        // 12. Compass Rose & Ink Frame
         ctx.strokeStyle = "#1f1d2b";
+        ctx.fillStyle = "rgba(251, 248, 239, 0.9)";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(W - 36, 36, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#1f1d2b";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(W - 42, 42, 16, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.font = "700 11px 'DM Sans',sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("N", W - 42, 23);
-
-        // Ink border frame
+        ctx.font = "700 11px 'DM Sans', sans-serif";
+        ctx.fillText("N", W - 36, 31);
         ctx.strokeStyle = "#1f1d2b";
         ctx.lineWidth = 2;
-        ctx.strokeRect(14, 14, W - 28, H - 28);
+        ctx.strokeRect(1, 1, W - 2, H - 2);
 
-        cv.onclick = (ev) => {
-          const rect = cv.getBoundingClientRect();
-          const cx = ((ev.clientX - rect.left) / rect.width) * W;
-          const cy = ((ev.clientY - rect.top) / rect.height) * H;
-          let best = null,
-            bestD = 36;
-          for (const lm of GL_LANDMARKS) {
-            const d = Math.hypot(cx - toX(lm.x), cy - toY(lm.z));
-            if (d < bestD) {
-              bestD = d;
-              best = lm;
-            }
-          }
-          if (best) {
-            atlasSelectedId = best.id;
-            setGpsTarget(best.x, best.z, best.name, best.col, best.id);
-          } else {
-            const pt = fromPt(cx, cy);
-            setGpsTarget(pt.x, pt.z, "Custom Waypoint", "#d6452f");
-          }
-        };
+        // Update UI Controls, Selection Banner, Filter Pills & Sidebar Directory
+        document.querySelectorAll("[data-mapcat]").forEach((b) =>
+          b.classList.toggle("on", b.dataset.mapcat === atlasState.cat),
+        );
+        if ($("atlasModeGreenBtn")) $("atlasModeGreenBtn").classList.toggle("on", atlasState.mode === "greenlands");
+        if ($("atlasModeWorldBtn")) $("atlasModeWorldBtn").classList.toggle("on", atlasState.mode === "world");
+        cv.classList.toggle("select-mode", atlasState.selectMode);
+        if ($("atlasSelectBanner")) $("atlasSelectBanner").classList.toggle("show", atlasState.selectMode);
+        if ($("atlasSelectLocBtn")) {
+          $("atlasSelectLocBtn").classList.toggle("active", atlasState.selectMode);
+          $("atlasSelectLocBtn").textContent = atlasState.selectMode ? "✕ EXIT SELECTION" : "📍 SELECT LOCATION";
+        }
+        if ($("atlasConfirmSelBtn")) $("atlasConfirmSelBtn").style.display = atlasState.selectMode && atlasState.pendingDest ? "" : "none";
+        if ($("atlasCancelSelBtn")) $("atlasCancelSelBtn").style.display = atlasState.selectMode ? "" : "none";
 
-        // Update Sidebar List & Detail
-        const foundCount = (progress.greenlandsFound || []).length;
-        if ($("atlasListHead"))
-          $("atlasListHead").textContent = `Greenlands Landmarks (${foundCount}/${GL_LANDMARKS.length} Discovered)`;
-        if ($("atlasModeGreenBtn")) $("atlasModeGreenBtn").classList.toggle("on", atlasMode === "greenlands");
-        if ($("atlasModeWorldBtn")) $("atlasModeWorldBtn").classList.toggle("on", atlasMode === "world");
+        const filteredList = allLocs.filter((l) => atlasState.cat === "all" || l.cat === atlasState.cat);
+        if ($("atlasListHead")) $("atlasListHead").textContent = `Locations (${filteredList.length})`;
         const listEl = $("atlasList");
         if (listEl) {
-          listEl.innerHTML = GL_LANDMARKS.map((lm) => {
-            const dist = Math.round(Math.hypot(car.x - lm.x, car.z - lm.z));
-            const found = foundSet.has(lm.id);
-            const active = lm.id === atlasSelectedId;
-            return `<div class="atlas-item${active ? " active" : ""}${found ? " found" : ""}" data-glid="${lm.id}">
-              <span>${lm.icon} <b>${lm.name}</b><br><small style="opacity:.7">${lm.cat} · ${dist}m</small></span>
-              <span class="tiny" style="color:${found ? "var(--teal)" : "#8c8499"}">${found ? "✦ FOUND" : "OPEN"}</span>
-            </div>`;
+          listEl.innerHTML = filteredList.map((loc) => {
+            const dist = Math.round(Math.hypot(car.x - loc.x, car.z - loc.z));
+            const active = loc.id === atlasState.selectedId;
+            return `<button type="button" class="atlas-item${active ? " active" : ""}${loc.discovered ? " found" : ""}" data-locid="${escAttr(loc.id)}">
+              <span>${loc.icon} <b>${escAttr(loc.name)}</b><br><small style="opacity:.7">${escAttr(loc.sub)} · ${dist}m</small></span>
+              <span class="atlas-st">${loc.discovered ? "✦" : "OPEN"}</span>
+            </button>`;
           }).join("");
-          listEl.querySelectorAll("[data-glid]").forEach((el) => {
+          listEl.querySelectorAll("[data-locid]").forEach((el) => {
             el.onclick = () => {
-              atlasSelectedId = el.dataset.glid;
+              atlasState.selectedId = el.dataset.locid;
+              const picked = filteredList.find((x) => x.id === atlasState.selectedId);
+              if (picked && atlasState.selectMode) {
+                atlasState.pendingDest = { x: picked.x, z: picked.z, name: picked.name, col: picked.col, id: picked.id };
+              }
               renderAtlas();
             };
           });
         }
-        const sel = GL_LANDMARKS.find((l) => l.id === atlasSelectedId) || GL_LANDMARKS[0];
-        if ($("atlasSelName")) $("atlasSelName").textContent = `${sel.icon} ${sel.name} · ${sel.jp}`;
-        if ($("atlasSelDesc")) $("atlasSelDesc").textContent = sel.desc;
-        if ($("atlasModeGreenBtn"))
-          $("atlasModeGreenBtn").onclick = () => {
-            atlasMode = "greenlands";
+        const sel = allLocs.find((l) => l.id === atlasState.selectedId) || allLocs[0];
+        if (sel) {
+          const distSel = Math.round(Math.hypot(car.x - sel.x, car.z - sel.z));
+          if ($("atlasSelName")) $("atlasSelName").textContent = `${sel.icon} ${sel.name} (${distSel}m)`;
+          if ($("atlasSelDesc")) $("atlasSelDesc").textContent = sel.desc;
+          if ($("atlasSetGpsBtn")) $("atlasSetGpsBtn").onclick = () => {
+            atlasState.selectMode = false;
+            atlasState.pendingDest = null;
+            setGpsTarget(sel.x, sel.z, sel.name, sel.col, sel.id);
+          };
+          if ($("atlasFocusSelBtn")) $("atlasFocusSelBtn").onclick = () => {
+            atlasState.centerX = sel.x;
+            atlasState.centerZ = sel.z;
+            atlasState.spanX = Math.min(atlasState.spanX, 1100);
             renderAtlas();
           };
-        if ($("atlasModeWorldBtn"))
-          $("atlasModeWorldBtn").onclick = () => {
-            atlasMode = "world";
-            renderAtlas();
-          };
-        if ($("atlasSnapWorldBtn"))
-          $("atlasSnapWorldBtn").onclick = () => {
-            atlasMode = atlasMode === "greenlands" ? "world" : "greenlands";
-            renderAtlas();
-          };
-        if ($("atlasSetGpsBtn"))
-          $("atlasSetGpsBtn").onclick = () => setGpsTarget(sel.x, sel.z, sel.name, sel.col, sel.id);
+        }
+        if ($("atlasSummary")) {
+          if (atlasState.pendingDest && previewRoute) {
+            $("atlasSummary").textContent = `Selected: ${atlasState.pendingDest.name} · ${Math.round(previewRoute.totalDist)}m (${previewRoute.mode}) — Press Confirm Destination to navigate`;
+          } else if (atlasState.selectMode) {
+            $("atlasSummary").textContent = "Tap any landmark icon or anywhere on the map to set your destination pin";
+          } else {
+            $("atlasSummary").textContent = "Drag to pan · Scroll / +/− / pinch to zoom · Click 📍 SELECT LOCATION below to route anywhere";
+          }
+        }
+        if ($("atlasGpsStatus")) {
+          $("atlasGpsStatus").textContent = gpsTarget
+            ? `🧭 Active GPS: ${gpsTarget.name} · ${Math.round(Math.hypot(gpsTarget.x - car.x, gpsTarget.z - car.z))}m (${gpsRoute.mode})`
+            : "No active GPS destination";
+        }
       }
+
       function toggleAtlas() {
         const m = $("atlasModal");
         if (!m) return;
@@ -22223,7 +23625,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       function checkGreenlandsDiscovery(dt) {
         if ((_glDiscT += dt) < 0.35) return;
         _glDiscT = 0;
-        if (!game.started || dreamState.active || (typeof museumState !== "undefined" && museumState.active)) return;
+        if (!game.started || dreamState.active || (typeof museumState !== "undefined" && museumState.active) || (typeof homeState !== "undefined" && homeState.active)) return;
         if (!Array.isArray(progress.greenlandsFound)) progress.greenlandsFound = [];
         if (greenlandsM(car.x, car.z) <= 0.1) return;
         for (const lm of GL_LANDMARKS) {
@@ -24496,9 +25898,15 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         if ((hintT += dt) > 0.25) {
           hintT = 0;
           const el = $("hint");
+          const ipEl = $("interactPrompt");
+          const ipTxt = $("interactPromptText");
           let txt = "";
+          let homeTxt = "";
           if (game.started && !glider.on) {
-            if (typeof museumState !== "undefined" && museumState.active) {
+            if (typeof homeState !== "undefined" && homeState.active) {
+              const hitHome = typeof nearestHomeInteractable === "function" ? nearestHomeInteractable() : null;
+              if (hitHome) homeTxt = hitHome.label;
+            } else if (typeof museumState !== "undefined" && museumState.active) {
               if (Math.hypot(car.x - MUSEUM_EXIT_POS.x, car.z - MUSEUM_EXIT_POS.z) < 8) {
                 txt = "E · Exit Grand Collection Museum";
               } else {
@@ -24510,7 +25918,10 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
                 txt = "E · Wake from Dream Realm";
               }
             } else {
-              if (typeof museumPavilion !== "undefined" && museumPavilion && Math.hypot(car.x - museumPavilion.x, car.z - museumPavilion.z) < 12) {
+              const hitHomeOut = typeof nearestHomeInteractable === "function" ? nearestHomeInteractable() : null;
+              if (hitHomeOut) {
+                homeTxt = hitHomeOut.label;
+              } else if (typeof museumPavilion !== "undefined" && museumPavilion && Math.hypot(car.x - museumPavilion.x, car.z - museumPavilion.z) < 12) {
                 txt = "E · Enter Grand Collection Museum";
               } else {
                 const cot = typeof nearestDreamCottage === "function" ? nearestDreamCottage(10.5) : null;
@@ -24536,8 +25947,12 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
               }
             }
           }
-          el.textContent = txt;
-          el.classList.toggle("show", !!txt);
+          if (ipEl && ipTxt) {
+            if (homeTxt) ipTxt.textContent = homeTxt;
+            ipEl.classList.toggle("show", !!homeTxt);
+          }
+          el.textContent = homeTxt ? "" : txt;
+          el.classList.toggle("show", !homeTxt && !!txt);
         }
         for (const b of balloons) {
           const dx = b.g.position.x - car.x,
@@ -25157,7 +26572,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         tuftCz = 1e9;
       function updateGrass(dt) {
         grassTime.value = game.t;
-        const high = car.y - heightAt(car.x, car.z) > 40 || (typeof dreamState !== "undefined" && dreamState.active) || (typeof museumState !== "undefined" && museumState.active);
+        const high = car.y - heightAt(car.x, car.z) > 40 || (typeof dreamState !== "undefined" && dreamState.active) || (typeof museumState !== "undefined" && museumState.active) || (typeof homeState !== "undefined" && homeState.active);
         tufts.visible = !high;
         if (high) return;
         if (Math.hypot(car.x - tuftCx, car.z - tuftCz) < 12) return;
@@ -25491,6 +26906,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       function enterDreamRealm(source = "cottage") {
         if (dreamState.active) return;
         if (typeof museumState !== "undefined" && museumState.active) exitMuseum();
+        if (typeof homeState !== "undefined" && homeState.active) exitHome();
         dreamState.savedCar = {
           x: car.x,
           y: car.y,
@@ -26161,6 +27577,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       function enterMuseum() {
         if (museumState.active) return;
         if (typeof dreamState !== "undefined" && dreamState.active) exitDreamRealm();
+        if (typeof homeState !== "undefined" && homeState.active) exitHome();
         if (glider.on) toggleFly(glider.kind);
         museumState.savedCar = { x: car.x, y: car.y, z: car.z, heading: car.heading, v: car.v };
         museumState.savedMode = game.mode;
@@ -26285,13 +27702,1184 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         }
       }
 
+      /* =========================================================
+         PERSONAL PLAYER HOME ("MY HOME") — 5-Level Estate,
+         7-Room Interactive 3D Interior, Garden, Mailbox & Studio
+         ========================================================= */
+      const HOME_BASE_Y = 820;
+      const HOME_EXIT_POS = { x: 0, z: 14.5 };
+      const HOME_ROOMS = [
+        { id: "living", name: "Living Room", x: 0, z: 0, yaw: 0, col: "#d6452f" },
+        { id: "bedroom", name: "Bedroom", x: -14, z: -6, yaw: Math.PI / 2, col: "#8c6fd8" },
+        { id: "collection", name: "Collection Room", x: 14, z: -6, yaw: -Math.PI / 2, col: "#2b6be0" },
+        { id: "trophy", name: "Trophy Room", x: -12, z: -15.5, yaw: 0, col: "#f2c230" },
+        { id: "garage", name: "Personal Garage", x: 13, z: -15.5, yaw: 0, col: "#1f9a8a" },
+        { id: "companion", name: "Companion Corner", x: 12, z: 8, yaw: -Math.PI / 2, col: "#e0418f" },
+        { id: "storage", name: "Storage & Studio", x: -12, z: 8, yaw: Math.PI / 2, col: "#9a6c3f" },
+      ];
+      const HOME_UPGRADES = [
+        { level: 1, name: "Small Paper Cottage", desc: "Cozy starter origami cottage with stone path, mailbox & carport.", gold: 0, mats: {}, floorW: 48, floorD: 40 },
+        { level: 2, name: "Cozy Explorer House", desc: "Expanded parlor, gabled dormer, wrap porch & garden bench.", gold: 25, mats: { wind_silk: 2 }, floorW: 54, floorD: 44 },
+        { level: 3, name: "Elegant Adventure Residence", desc: "Two-story timber veranda, pergola carport & stone courtyard.", gold: 55, mats: { sun_crystal: 3, alloy_core: 2 }, floorW: 60, floorD: 48 },
+        { level: 4, name: "Grand Collector Residence", desc: "Winged villa gallery, ornamental cherry tree & skylight beams.", gold: 95, mats: { moon_crystal: 3, ancient_feather: 3 }, floorW: 66, floorD: 52 },
+        { level: 5, name: "Legendary Dream House", desc: "Majestic paper mansion with floating star spire & golden crown.", gold: 160, mats: { celestial_fragment: 3, ancient_artifact: 2 }, floorW: 72, floorD: 56 },
+      ];
+      const HOME_STYLES = {
+        wall: [
+          { id: "cream_washi", name: "Cream Washi", hex: "#fbf6e8", cost: 0, unlockText: "Starter", canUnlock: () => true },
+          { id: "sage_meadow", name: "Sage Meadow", hex: "#d9ebd2", cost: 12, unlockText: "12 Gold", canUnlock: () => progress.gold >= 12 },
+          { id: "sakura_blush", name: "Sakura Blush", hex: "#f8dce5", cost: 18, unlockText: "Home Lv.2 or 18 Gold", canUnlock: () => (progress.home?.level || 1) >= 2 || progress.gold >= 18 },
+          { id: "twilight_slate", name: "Twilight Indigo", hex: "#d4ddf0", cost: 24, unlockText: "3 Shrines or 24 Gold", canUnlock: () => (progress.discoveredShrines?.length || 0) >= 3 || progress.gold >= 24 },
+          { id: "amber_cedar", name: "Warm Cedar", hex: "#edd5b4", cost: 30, unlockText: "Home Lv.3 or 30 Gold", canUnlock: () => (progress.home?.level || 1) >= 3 || progress.gold >= 30 },
+        ],
+        floor: [
+          { id: "tatami_warm", name: "Golden Tatami", hex: "#dfd2a6", cost: 0, unlockText: "Starter", canUnlock: () => true },
+          { id: "cypress_plank", name: "Cypress Plank", hex: "#c79e6b", cost: 14, unlockText: "14 Gold", canUnlock: () => progress.gold >= 14 },
+          { id: "emerald_stone", name: "Emerald Slate", hex: "#98b8ad", cost: 22, unlockText: "Discover 3 Greenlands or 22 Gold", canUnlock: () => (progress.greenlandsFound?.length || 0) >= 3 || progress.gold >= 22 },
+          { id: "walnut_parlor", name: "Smoked Walnut", hex: "#7d5b42", cost: 28, unlockText: "Home Lv.3 or 28 Gold", canUnlock: () => (progress.home?.level || 1) >= 3 || progress.gold >= 28 },
+        ],
+        rug: [
+          { id: "teal_wave", name: "Teal Wave", hex: "#1f9a8a", cost: 0, unlockText: "Starter", canUnlock: () => true },
+          { id: "vermilion_crest", name: "Vermilion Crest", hex: "#d6452f", cost: 12, unlockText: "12 Gold", canUnlock: () => progress.gold >= 12 },
+          { id: "sunflower_weave", name: "Sunflower Gold", hex: "#f2c230", cost: 18, unlockText: "Home Lv.2 or 18 Gold", canUnlock: () => (progress.home?.level || 1) >= 2 || progress.gold >= 18 },
+          { id: "dream_violet", name: "Dream Violet", hex: "#8c6fd8", cost: 26, unlockText: "Visit Dream Realm or 26 Gold", canUnlock: () => (progress.worldMemory?.dreamVisits || 0) >= 1 || progress.gold >= 26 },
+        ],
+        roof: [
+          { id: "vermilion_tile", name: "Vermilion Paper", hex: "#d6452f", cost: 0, unlockText: "Starter", canUnlock: () => true },
+          { id: "teal_ceramic", name: "Jade Ceramic", hex: "#1f9a8a", cost: 16, unlockText: "16 Gold", canUnlock: () => progress.gold >= 16 },
+          { id: "cobalt_sky", name: "Cobalt Ink", hex: "#3a5bd9", cost: 22, unlockText: "Home Lv.2 or 22 Gold", canUnlock: () => (progress.home?.level || 1) >= 2 || progress.gold >= 22 },
+          { id: "royal_gold", name: "Gilded Roof", hex: "#e0ab24", cost: 40, unlockText: "Home Lv.4 or 40 Gold", canUnlock: () => (progress.home?.level || 1) >= 4 || progress.gold >= 40 },
+        ],
+        light: [
+          { id: "warm_paper", name: "Warm Lantern", hex: "#ffdf9e", intensity: 0.9, cost: 0, unlockText: "Starter", canUnlock: () => true },
+          { id: "sunlit_atrium", name: "Sunlit Ivory", hex: "#fff6e5", intensity: 1.15, cost: 15, unlockText: "15 Gold", canUnlock: () => progress.gold >= 15 },
+          { id: "aurora_glow", name: "Aurora Mint", hex: "#a8f5e5", intensity: 1.05, cost: 25, unlockText: "Participate in 1 Event or 25 Gold", canUnlock: () => (progress.stats?.eventsParticipated || 0) >= 1 || progress.gold >= 25 },
+        ],
+        art: [
+          { id: "album_latest", name: "Memory Album Frame", hex: "#f2c230", cost: 0, unlockText: "Starter", canUnlock: () => true },
+          { id: "greenlands_map", name: "Cartographer Print", hex: "#1f9a8a", cost: 18, unlockText: "2 Greenlands Landmarks or 18 Gold", canUnlock: () => (progress.greenlandsFound?.length || 0) >= 2 || progress.gold >= 18 },
+        ],
+      };
+      const HOME_GARDEN_CATALOG = [
+        { id: "starter_planter", name: "Wildflower Planter", icon: "🌼", cost: 0, desc: "A cheerful box of paper daisies & poppies by the front porch." },
+        { id: "sunflower_patch", name: "Sunflower Trio", icon: "🌻", cost: 14, desc: "Tall paper sunflowers that brighten the front lawn." },
+        { id: "stone_lantern", name: "Garden Stone Lantern", icon: "🏮", cost: 18, desc: "Carved paper-stone lantern glowing softly after dusk." },
+        { id: "cherry_sapling", name: "Blossom Courtyard Tree", icon: "🌸", cost: 24, desc: "Delicate ornamental tree bursting with pink spring petals." },
+        { id: "windmill_ornament", name: "Mini Paper Windmill", icon: "🌾", cost: 26, desc: "Spinning miniature garden windmill inspired by Windmill Hill." },
+        { id: "pond_basin", name: "Lotus Water Basin", icon: "🪷", cost: 34, desc: "Serene courtyard lotus pool with paper lily pads." },
+      ];
+      const HOME_MAILBOX_LETTERS = [
+        {
+          id: "mail_kaito_welcome",
+          from: "Maestro Kaito",
+          title: "Keys to Your New Home",
+          cond: () => true,
+          gold: 12,
+          mat: "wind_silk",
+          matCount: 1,
+          body: "Welcome home, traveler! I folded this quiet cottage just east of Origin Town Square so you always have a warm place to return to. Rest in your bedroom, display your prized birds and cars, and make this estate your own.",
+        },
+        {
+          id: "mail_astrid_breeze",
+          from: "Miller Astrid · Windmill Hill",
+          title: "Fresh Millstone Flour & Silk",
+          cond: () => (progress.greenlandsNpcMet || []).includes("miller_astrid") || (progress.greenlandsFound || []).includes("windmill_hill"),
+          gold: 8,
+          mat: "sun_crystal",
+          matCount: 1,
+          body: "Hearing your engine climb Windmill Hill made our day! Here is a parcel of crystal sunlight and travel coins for your home workshop.",
+        },
+        {
+          id: "mail_hana_seeds",
+          from: "Florist Hana · Riverside Village",
+          title: "Wildflower Seeds for Your Garden",
+          cond: () => (progress.greenlandsFound || []).length >= 2 || (progress.home?.flowersPlanted || 0) >= 2,
+          gold: 10,
+          mat: "wind_silk",
+          matCount: 2,
+          body: "Your garden is coming alive! I tucked rare wildflower bulbs and origami silk inside this envelope—water your planters anytime for extra cheer.",
+        },
+        {
+          id: "mail_sol_stargazer",
+          from: "Watcher Sol · Rainbow Lookout",
+          title: "Starlight Parcel from the Gorge",
+          cond: () => (progress.stats?.eventsParticipated || 0) >= 1 || (progress.worldMemory?.dreamVisits || 0) >= 1,
+          gold: 15,
+          mat: "celestial_fragment",
+          matCount: 1,
+          body: "We spotted sky events shimmering right above your cottage roof! Keep reaching for the sky rings and Dream Stars.",
+        },
+      ];
+
+      const homeState = {
+        active: false,
+        savedCar: null,
+        savedMode: "drive",
+        savedSkin: null,
+        savedWeather: null,
+        currentRoom: "living",
+        previewStyles: null,
+        modalTab: "overview",
+        colliders: [],
+        interactables: [],
+        exteriorInteractables: [],
+        gardenFlowers: [],
+        windmillBlade: null,
+        fireLight: null,
+        fireFlame: null,
+        toyBall: null,
+        roomBirds: [],
+        roomCars: [],
+        wallArtMat: null,
+        wallArtTex: null,
+        extRoot: null,
+        extMailGlow: null,
+        extRoofSnow: null,
+      };
+      const homeExteriorGroup = new THREE.Group();
+      scene.add(homeExteriorGroup);
+      const homeGroup = new THREE.Group();
+      homeGroup.visible = false;
+      const homeDynamicGroup = new THREE.Group();
+      homeGroup.add(homeDynamicGroup);
+      scene.add(homeGroup);
+
+      function activeHomeStyles() {
+        const base = progress.home?.styles || {};
+        return homeState.previewStyles ? { ...base, ...homeState.previewStyles } : base;
+      }
+      function getHomeStyleHex(cat, id) {
+        const list = HOME_STYLES[cat] || [];
+        return (list.find((s) => s.id === id) || list[0] || { hex: "#fbf6e8" }).hex;
+      }
+      function unreadHomeMailCount() {
+        const readSet = new Set(progress.home?.readMail || []);
+        const claimedSet = new Set(progress.home?.claimedMail || []);
+        return HOME_MAILBOX_LETTERS.filter((m) => m.cond() && (!readSet.has(m.id) || !claimedSet.has(m.id))).length;
+      }
+
+      function homeGroundAt(x, z) {
+        return HOME_BASE_Y;
+      }
+
+      function buildHomeExterior() {
+        while (homeExteriorGroup.children.length) homeExteriorGroup.remove(homeExteriorGroup.children[0]);
+        homeState.colliders = [];
+        homeState.exteriorInteractables = [];
+        const lv = Math.max(1, Math.min(5, progress.home?.level || 1));
+        const st = activeHomeStyles();
+        const roofHex = getHomeStyleHex("roof", st.roof);
+        const wallHex = getHomeStyleHex("wall", st.wall);
+        const sIdx = progress.season ? progress.season.idx : 0;
+        const snowAmt = clamp(Math.max(ENV.snowAccum || 0, sIdx === 3 ? 0.55 : 0), 0, 1);
+
+        const g = new THREE.Group();
+        const gy = HOME_POS.groundY;
+        g.position.set(HOME_POS.x, gy, HOME_POS.z);
+        g.rotation.y = HOME_POS.yaw;
+        homeExteriorGroup.add(g);
+        homeState.extRoot = g;
+
+        // Courtyard foundation & stone path
+        const yardMat = toon(snowAmt > 0.45 ? "#e9f0f8" : sIdx === 2 ? "#c7c97f" : "#9bd474");
+        const yard = new THREE.Mesh(new THREE.CylinderGeometry(20, 22, 0.25, 24), yardMat);
+        yard.position.y = 0.08;
+        yard.receiveShadow = true;
+        g.add(yard);
+
+        const patio = outlined(new THREE.Mesh(vbox(16 + lv * 1.4, 0.32, 13 + lv * 1.1), toon("#ede4cf")), 0.04);
+        patio.position.set(0, 0.16, 0);
+        patio.receiveShadow = true;
+        g.add(patio);
+
+        const pathMesh = outlined(new THREE.Mesh(vbox(3.4, 0.16, 12), toon("#dfd3bc")), 0.03);
+        pathMesh.position.set(0, 0.12, 11.5);
+        g.add(pathMesh);
+
+        // Main House Volume (scales & enriches across Lv 1..5)
+        const bw = 9.2 + (lv - 1) * 1.65;
+        const bd = 7.4 + (lv - 1) * 1.1;
+        const bh = 4.6 + (lv >= 3 ? 3.2 : (lv - 1) * 0.45);
+        const body = outlined(new THREE.Mesh(vbox(bw, bh, bd), toon(wallHex)), 0.06);
+        body.position.set(0, bh / 2 + 0.3, -1.5);
+        body.castShadow = true;
+        body.receiveShadow = true;
+        g.add(body);
+
+        // Register solid house collision in world space (rotated by HOME_POS.yaw)
+        const cYaw = HOME_POS.yaw;
+        const ux = Math.cos(cYaw), uz = -Math.sin(cYaw);
+        const vx = Math.sin(cYaw), vz = Math.cos(cYaw);
+        const addLocalCol = (lx, lz, hu, hv) => {
+          const wx = HOME_POS.x + lx * ux + lz * vx;
+          const wz = HOME_POS.z + lx * uz + lz * vz;
+          homeState.colliders.push({ x: wx, z: wz, ux, uz, vx, vz, hu, hv, rr: Math.hypot(hu, hv) });
+        };
+        addLocalCol(0, -1.5, bw / 2 + 0.35, bd / 2 + 0.35);
+
+        // Pitched Roof + Winter Snow Cap
+        const roofGeo = new THREE.ConeGeometry(Math.max(bw, bd) * 0.78, 3.3 + lv * 0.32, 4);
+        roofGeo.rotateY(Math.PI / 4);
+        const roof = outlined(new THREE.Mesh(roofGeo, toon(roofHex)), 0.06);
+        roof.scale.set(bw / Math.max(bw, bd), 1, bd / Math.max(bw, bd));
+        roof.position.set(0, bh + 1.7 + lv * 0.16, -1.5);
+        roof.castShadow = true;
+        g.add(roof);
+
+        const roofSnow = new THREE.Mesh(roofGeo.clone(), toon("#f7fbff"));
+        roofSnow.scale.set((bw / Math.max(bw, bd)) * 1.01, 0.45, (bd / Math.max(bw, bd)) * 1.01);
+        roofSnow.position.set(0, bh + 2.35 + lv * 0.18, -1.5);
+        roofSnow.visible = snowAmt > 0.28;
+        homeState.extRoofSnow = roofSnow;
+        g.add(roofSnow);
+
+        // Chimney with warm brick accent
+        const chim = outlined(new THREE.Mesh(vbox(1.1, 2.6, 1.1), toon("#8b5a44")), 0.04);
+        chim.position.set(-bw * 0.28, bh + 2.5, -2.5);
+        g.add(chim);
+
+        // Lv 2+: Wrap Porch & Gable Dormer; Lv 3+: Second-floor Balcony; Lv 4+: Side Wings; Lv 5: Dream Star Spire
+        if (lv >= 2) {
+          const porch = outlined(new THREE.Mesh(vbox(bw + 1.4, 0.24, 2.8), toon("#b88a5a")), 0.04);
+          porch.position.set(0, 0.42, bd / 2 - 0.1);
+          g.add(porch);
+          for (const px of [-bw * 0.42, -2.3, 2.3, bw * 0.42]) {
+            const post = outlined(new THREE.Mesh(vbox(0.28, 3.3, 0.28), toon("#fbf8ef")), 0.03);
+            post.position.set(px, 2.0, bd / 2 + 1.0);
+            g.add(post);
+          }
+          const awning = outlined(new THREE.Mesh(vbox(bw + 1.6, 0.25, 2.9), toon(roofHex)), 0.04);
+          awning.position.set(0, 3.7, bd / 2 - 0.1);
+          g.add(awning);
+        }
+        if (lv >= 3) {
+          const balc = outlined(new THREE.Mesh(vbox(bw * 0.72, 0.25, 2.2), toon("#fbf8ef")), 0.04);
+          balc.position.set(0, 4.9, bd / 2 - 0.2);
+          g.add(balc);
+        }
+        if (lv >= 4) {
+          for (const s of [-1, 1]) {
+            const wing = outlined(new THREE.Mesh(vbox(3.6, 4.4, 5.2), toon(wallHex)), 0.05);
+            wing.position.set(s * (bw / 2 + 1.6), 2.4, -1.6);
+            const wRoof = outlined(new THREE.Mesh(new THREE.ConeGeometry(3.5, 2.1, 4).rotateY(Math.PI / 4), toon(roofHex)), 0.05);
+            wRoof.position.set(s * (bw / 2 + 1.6), 5.6, -1.6);
+            g.add(wing, wRoof);
+            addLocalCol(s * (bw / 2 + 1.6), -1.6, 1.9, 2.7);
+          }
+        }
+        if (lv >= 5) {
+          const spire = outlined(new THREE.Mesh(CGEO.oct, toon("#f2c230")), 0.05);
+          spire.scale.set(0.95, 1.5, 0.95);
+          spire.position.set(0, bh + 5.1, -1.5);
+          const halo = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.1, 8, 28).rotateX(Math.PI / 2), toon("#9ef2ea"));
+          halo.position.set(0, bh + 5.1, -1.5);
+          homeState.extSpire = spire;
+          g.add(spire, halo);
+        }
+
+        // Front Door & Glowing Welcome Mat
+        const doorZ = bd / 2 - 1.45;
+        const door = outlined(new THREE.Mesh(vbox(1.9, 3.1, 0.28), toon("#7a4a2b")), 0.04);
+        door.position.set(0, 1.85, doorZ);
+        const knob = new THREE.Mesh(CGEO.sph, toon("#f2c230"));
+        knob.scale.setScalar(0.14);
+        knob.position.set(0.65, 1.85, doorZ + 0.16);
+        const porchGlow = new THREE.Mesh(new THREE.RingGeometry(1.3, 1.75, 24).rotateX(-Math.PI / 2), toon("#f2c230", { side: THREE.DoubleSide }));
+        porchGlow.position.set(0, 0.35, doorZ + 2.2);
+        const sign = outlined(new THREE.Mesh(vbox(4.6, 1.15, 0.3), new THREE.MeshBasicMaterial({ map: makeMuseumSignTex("MY HOME", `LV.${lv} · PRESS [E] TO ENTER`, "#d6452f") })), 0.04);
+        sign.position.set(0, 4.15, doorZ + 0.4);
+        g.add(door, knob, porchGlow, sign);
+
+        // Glowing Windows
+        const winMat = new THREE.MeshBasicMaterial({ color: "#ffe99e" });
+        for (const s of [-1, 1]) {
+          const w = outlined(new THREE.Mesh(vbox(1.6, 1.4, 0.2), winMat), 0.03);
+          w.position.set(s * (bw * 0.28), 2.5, doorZ);
+          g.add(w);
+        }
+
+        // Mailbox (Right of walkway)
+        const mbGroup = new THREE.Group();
+        mbGroup.position.set(3.2, 0.2, doorZ + 4.4);
+        const mbPost = outlined(new THREE.Mesh(vbox(0.24, 1.6, 0.24), toon("#6b4a2f")), 0.03);
+        mbPost.position.y = 0.8;
+        const mbBox = outlined(new THREE.Mesh(vbox(0.85, 0.56, 0.56), toon("#d6452f")), 0.03);
+        mbBox.position.y = 1.72;
+        const mbFlag = new THREE.Mesh(vbox(0.12, 0.42, 0.08), toon("#f2c230"));
+        mbFlag.position.set(0.46, 1.92, 0);
+        mbFlag.visible = unreadHomeMailCount() > 0;
+        homeState.extMailGlow = mbFlag;
+        mbGroup.add(mbPost, mbBox, mbFlag);
+        g.add(mbGroup);
+
+        // Carport on the Left side displaying Featured Car
+        const cpX = -(bw / 2 + 4.4);
+        const cpPad = outlined(new THREE.Mesh(vbox(5.2, 0.22, 7.6), toon("#d8d0be")), 0.04);
+        cpPad.position.set(cpX, 0.22, 0.8);
+        g.add(cpPad);
+        if (lv >= 2) {
+          for (const sx of [-2.3, 2.3]) for (const sz of [-2.4, 3.6]) {
+            const p = outlined(new THREE.Mesh(vbox(0.24, 3.4, 0.24), toon("#8b5a3c")), 0.03);
+            p.position.set(cpX + sx, 1.8, 0.8 + sz);
+            g.add(p);
+          }
+          const cpRoof = outlined(new THREE.Mesh(vbox(5.5, 0.22, 7.2), toon(roofHex)), 0.04);
+          cpRoof.position.set(cpX, 3.55, 0.8);
+          g.add(cpRoof);
+        }
+        const fCarId = (progress.home?.featuredCars?.[0]) || progress.selectedCar || "rover";
+        const fCarDef = CAR_COLLECTION.find((c) => c.id === fCarId) || CAR_COLLECTION[0];
+        if (fCarDef && typeof buildCarSkin === "function") {
+          const dispCar = buildCarSkin(fCarDef);
+          dispCar.position.set(cpX, 0.35, 0.8);
+          dispCar.scale.setScalar(0.86);
+          g.add(dispCar);
+        }
+
+        // Front Courtyard Garden Bed & Unlocked Garden Decorations
+        const gItems = progress.home?.gardenItems || ["starter_planter"];
+        const flowerPalette = sIdx === 0 ? ["#ff87c3", "#f2c230", "#9ef2ea"]
+          : sIdx === 1 ? ["#f2c230", "#ff8c42", "#d6452f"]
+          : sIdx === 2 ? ["#e87b35", "#d6452f", "#f2c230"]
+          : ["#d6e8ff", "#fbf8ef", "#9ec4bd"];
+
+        const gBed = outlined(new THREE.Mesh(vbox(4.6, 0.36, 2.2), toon("#7a553a")), 0.03);
+        gBed.position.set(5.2, 0.34, doorZ + 2.2);
+        g.add(gBed);
+        for (let fi = 0; fi < Math.min(8, 3 + (progress.home?.flowersPlanted || 1)); fi++) {
+          const stem = new THREE.Mesh(vbox(0.1, 0.45, 0.1), toon("#3f9946"));
+          const head = outlined(new THREE.Mesh(CGEO.sph, toon(flowerPalette[fi % flowerPalette.length])), 0.02);
+          const fx = 3.6 + (fi % 4) * 1.05, fz = doorZ + 1.6 + Math.floor(fi / 4) * 1.1;
+          stem.position.set(fx, 0.72, fz);
+          head.scale.setScalar(0.26);
+          head.position.set(fx, 1.0, fz);
+          g.add(stem, head);
+        }
+        if (gItems.includes("sunflower_patch")) {
+          for (let i = 0; i < 3; i++) {
+            const stM = new THREE.Mesh(vbox(0.12, 1.35, 0.12), toon("#499e44"));
+            const fl = outlined(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.14, 12).rotateX(Math.PI / 2), toon("#f2c230")), 0.03);
+            stM.position.set(8.2 + i * 0.9, 0.85, doorZ + 1.5);
+            fl.position.set(8.2 + i * 0.9, 1.58, doorZ + 1.5);
+            g.add(stM, fl);
+          }
+        }
+        if (gItems.includes("stone_lantern")) {
+          const lanBase = outlined(new THREE.Mesh(vbox(0.8, 1.6, 0.8), toon("#9c93aa")), 0.03);
+          lanBase.position.set(-3.4, 0.95, doorZ + 3.8);
+          const lanGlow = new THREE.Mesh(CGEO.sph, new THREE.MeshBasicMaterial({ color: "#ffe078" }));
+          lanGlow.scale.setScalar(0.32);
+          lanGlow.position.set(-3.4, 1.85, doorZ + 3.8);
+          g.add(lanBase, lanGlow);
+        }
+        if (gItems.includes("cherry_sapling") || lv >= 4) {
+          const tr = outlined(new THREE.Mesh(vbox(0.45, 2.5, 0.45), toon("#6b4a2f")), 0.03);
+          tr.position.set(8.6, 1.35, -1.2);
+          const crCol = sIdx === 0 ? "#ffb6d5" : sIdx === 2 ? "#e87838" : sIdx === 3 ? "#eef6ff" : "#62bf5c";
+          const cr = outlined(new THREE.Mesh(CGEO.ico, toon(crCol)), 0.04);
+          cr.scale.set(2.1, 1.7, 2.1);
+          cr.position.set(8.6, 3.1, -1.2);
+          g.add(tr, cr);
+        }
+        if (gItems.includes("windmill_ornament")) {
+          const wmTower = outlined(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.75, 2.5, 8), toon("#fbf8ef")), 0.03);
+          wmTower.position.set(9.4, 1.4, 4.2);
+          const wmBlades = new THREE.Group();
+          wmBlades.position.set(9.4, 2.4, 4.8);
+          for (let b = 0; b < 4; b++) {
+            const bl = outlined(new THREE.Mesh(vbox(0.22, 1.15, 0.06), toon("#d6452f")), 0.02);
+            bl.position.set(0, 0.55, 0);
+            const h = new THREE.Group();
+            h.rotation.z = (b * Math.PI) / 2;
+            h.add(bl);
+            wmBlades.add(h);
+          }
+          homeState.windmillBlade = wmBlades;
+          g.add(wmTower, wmBlades);
+        }
+        if (gItems.includes("pond_basin")) {
+          const rim = outlined(new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.3, 0.45, 18), toon("#a9a0b4")), 0.03);
+          rim.position.set(7.6, 0.25, 6.4);
+          const wat = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.48, 18), toon("#48c9d4"));
+          wat.position.set(7.6, 0.28, 6.4);
+          g.add(rim, wat);
+        }
+
+        // Convert local overworld interactables into world coordinates
+        const addExtInt = (lx, lz, radius, label, action) => {
+          const wx = HOME_POS.x + lx * ux + lz * vx;
+          const wz = HOME_POS.z + lx * uz + lz * vz;
+          homeState.exteriorInteractables.push({ x: wx, z: wz, radius, label, action });
+        };
+        addExtInt(0, doorZ + 2.3, 5.2, "Enter My Home", () => enterHome());
+        addExtInt(3.2, doorZ + 4.4, 4.2, "Open Mailbox", () => openHomeModal("mailbox"));
+        addExtInt(cpX, 0.8, 5.2, `Drive ${fCarDef.name} / Garage`, () => {
+          if (progress.unlockedCars.includes(fCarDef.id)) {
+            progress.selectedCar = fCarDef.id;
+            applyCarSelection(true);
+            saveProgress();
+            toast(`🚗 Selected ${fCarDef.name}`);
+          } else openHomeModal("collections");
+        });
+        addExtInt(5.2, doorZ + 2.2, 4.5, "Tend Home Garden", () => tendHomeGarden());
+      }
+
+      function rebuildHomeInterior() {
+        while (homeDynamicGroup.children.length) homeDynamicGroup.remove(homeDynamicGroup.children[0]);
+        homeState.interactables = [];
+        homeState.roomBirds = [];
+        homeState.roomCars = [];
+        const lv = Math.max(1, Math.min(5, progress.home?.level || 1));
+        const upg = HOME_UPGRADES[lv - 1] || HOME_UPGRADES[0];
+        const hw = upg.floorW / 2, hd = upg.floorD / 2;
+        const st = activeHomeStyles();
+        const wallHex = getHomeStyleHex("wall", st.wall);
+        const floorHex = getHomeStyleHex("floor", st.floor);
+        const rugHex = getHomeStyleHex("rug", st.rug);
+        const lightDef = (HOME_STYLES.light.find((l) => l.id === st.light) || HOME_STYLES.light[0]);
+
+        // Floor & Perimeter Walls
+        const floor = outlined(new THREE.Mesh(vbox(upg.floorW, 1.0, upg.floorD), toon(floorHex)), 0.06);
+        floor.position.set(0, HOME_BASE_Y - 0.5, -2);
+        floor.receiveShadow = true;
+        homeDynamicGroup.add(floor);
+
+        const wallH = 9.5 + lv * 0.7;
+        const addWall = (x, z, w, d) => {
+          const m = outlined(new THREE.Mesh(vbox(w, wallH, d), toon(wallHex)), 0.05);
+          m.position.set(x, HOME_BASE_Y + wallH / 2, z);
+          homeDynamicGroup.add(m);
+        };
+        addWall(0, -hd - 2, upg.floorW + 1, 1);
+        addWall(0, hd - 2, upg.floorW + 1, 1);
+        addWall(-hw, -2, 1, upg.floorD + 1);
+        addWall(hw, -2, 1, upg.floorD + 1);
+
+        // Exposed paper-beam ceiling rafters + ambient light tint
+        for (let rz = -hd + 3; rz < hd - 4; rz += 9) {
+          const beam = outlined(new THREE.Mesh(vbox(upg.floorW - 1, 0.65, 0.75), toon("#7a553a")), 0.03);
+          beam.position.set(0, HOME_BASE_Y + wallH - 0.3, rz);
+          homeDynamicGroup.add(beam);
+        }
+        const lamp = new THREE.PointLight(lightDef.hex, 2.2 * lightDef.intensity, 64);
+        lamp.position.set(0, HOME_BASE_Y + 7.5, -2);
+        homeDynamicGroup.add(lamp);
+
+        // Room Carpets + Labels for all 7 rooms
+        for (const rm of HOME_ROOMS) {
+          const rCol = rm.id === "living" ? rugHex : rm.col;
+          const rug = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 7.2).rotateX(-Math.PI / 2), toon(rCol, { side: THREE.DoubleSide }));
+          rug.position.set(rm.x, HOME_BASE_Y + 0.04, rm.z);
+          homeDynamicGroup.add(rug);
+          const sign = outlined(new THREE.Mesh(vbox(6.4, 1.35, 0.25), new THREE.MeshBasicMaterial({ map: makeMuseumSignTex(rm.name.toUpperCase(), "MY HOME", rCol) })), 0.03);
+          sign.position.set(rm.x, HOME_BASE_Y + 6.8, rm.z - 3.6);
+          homeDynamicGroup.add(sign);
+        }
+
+        // 1. LIVING ROOM (0, 0): Fireplace, Sofa, Tea Table & Wall Photo Frame
+        const hearth = outlined(new THREE.Mesh(vbox(4.6, 3.8, 1.6), toon("#a89f92")), 0.05);
+        hearth.position.set(0, HOME_BASE_Y + 1.9, -4.6);
+        const fire = new THREE.Mesh(CGEO.cone, new THREE.MeshBasicMaterial({ color: "#ff8c28" }));
+        fire.scale.set(0.85, 1.3, 0.85);
+        fire.position.set(0, HOME_BASE_Y + 1.0, -3.7);
+        homeState.fireFlame = fire;
+        const sofa = outlined(new THREE.Mesh(vbox(4.2, 1.25, 1.55), toon(rugHex)), 0.04);
+        sofa.position.set(0, HOME_BASE_Y + 0.65, 2.4);
+        const teaTbl = outlined(new THREE.Mesh(vbox(2.4, 0.65, 1.3), toon("#7a553a")), 0.03);
+        teaTbl.position.set(0, HOME_BASE_Y + 0.35, 0.2);
+        homeDynamicGroup.add(hearth, fire, sofa, teaTbl);
+
+        // Wall Memory Photo Canvas inside Living Room
+        const artC = document.createElement("canvas");
+        artC.width = 512; artC.height = 288;
+        const ag = artC.getContext("2d");
+        ag.fillStyle = "#fbf8ef"; ag.fillRect(0, 0, 512, 288);
+        ag.fillStyle = "#1f1d2b"; ag.textAlign = "center";
+        ag.font = "bold 28px 'DM Sans', sans-serif";
+        const latestPhoto = (progress.album && progress.album.length) ? progress.album[progress.album.length - 1] : null;
+        if (latestPhoto && latestPhoto.dataUrl && st.art === "album_latest") {
+          ag.fillText(latestPhoto.title || "Paper World Memory", 256, 150);
+          const img = new Image();
+          img.onload = () => { ag.drawImage(img, 0, 0, 512, 288); if (homeState.wallArtTex) homeState.wallArtTex.needsUpdate = true; };
+          img.src = latestPhoto.dataUrl;
+        } else {
+          ag.fillStyle = "#eaf7f4"; ag.fillRect(16, 16, 480, 256);
+          ag.fillStyle = "#1f1d2b";
+          ag.fillText(st.art === "greenlands_map" ? "ENCHANTED GREENLANDS" : "PAPER WORLD GALLERY", 256, 134);
+          ag.font = "600 18px 'DM Sans', sans-serif";
+          ag.fillText(`Home Level ${lv} · ${progress.stats?.dist ? Math.round(progress.stats.dist) + "m Explored" : "Adventure Awaits"}`, 256, 174);
+        }
+        const artTex = new THREE.CanvasTexture(artC);
+        artTex.colorSpace = THREE.SRGBColorSpace;
+        homeState.wallArtTex = artTex;
+        const artFrame = outlined(new THREE.Mesh(vbox(5.4, 3.1, 0.22), new THREE.MeshBasicMaterial({ map: artTex })), 0.04);
+        artFrame.position.set(0, HOME_BASE_Y + 5.2, -4.6);
+        homeDynamicGroup.add(artFrame);
+
+        // 2. BEDROOM (-14, -6): Personal Bed & Nightstand
+        const bedBase = outlined(new THREE.Mesh(vbox(3.8, 0.8, 5.0), toon("#7a553a")), 0.04);
+        bedBase.position.set(-14, HOME_BASE_Y + 0.42, -7.2);
+        const blanket = outlined(new THREE.Mesh(vbox(3.6, 0.55, 3.4), toon("#8c6fd8")), 0.04);
+        blanket.position.set(-14, HOME_BASE_Y + 0.9, -6.5);
+        const pillow = outlined(new THREE.Mesh(vbox(2.6, 0.42, 1.0), toon("#fbf8ef")), 0.03);
+        pillow.position.set(-14, HOME_BASE_Y + 1.0, -8.9);
+        homeDynamicGroup.add(bedBase, blanket, pillow);
+        homeState.interactables.push({ x: -14, z: -6, radius: 5.2, label: "Rest in Bed (Cycle Time / Dream)", action: () => useHomeBed() });
+
+        // 3. COLLECTION ROOM (14, -6): Personal Desk + Unlocked Bird Perches
+        const desk = outlined(new THREE.Mesh(vbox(4.2, 1.4, 2.0), toon("#7a553a")), 0.04);
+        desk.position.set(14, HOME_BASE_Y + 0.72, -8.5);
+        const book = outlined(new THREE.Mesh(vbox(1.1, 0.18, 0.8), toon("#f2c230")), 0.02);
+        book.position.set(14, HOME_BASE_Y + 1.5, -8.3);
+        homeDynamicGroup.add(desk, book);
+        homeState.interactables.push({ x: 14, z: -6.5, radius: 4.8, label: "Open Personal Desk (Journal & Records)", action: () => openHomeDesk() });
+
+        const fBirds = (progress.home?.featuredBirds?.length ? progress.home.featuredBirds : progress.unlockedBirds).slice(0, 3);
+        fBirds.forEach((bid, idx) => {
+          const bDef = BIRDS.find((b) => b.id === bid) || BIRDS[0];
+          const px = 11.5 + idx * 2.5, pz = -4.2;
+          const perch = outlined(new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 1.8, 10), toon("#8b5a3c")), 0.03);
+          perch.position.set(px, HOME_BASE_Y + 0.9, pz);
+          homeDynamicGroup.add(perch);
+          if (typeof buildMuseumItemModel === "function") {
+            const bm = buildMuseumItemModel("birds", bDef.id);
+            if (bm && bm.model) {
+              bm.model.position.set(px, HOME_BASE_Y + 2.1, pz);
+              bm.model.scale.setScalar(0.75);
+              homeDynamicGroup.add(bm.model);
+              homeState.roomBirds.push({ mesh: bm.model, id: bDef.id, baseY: HOME_BASE_Y + 2.1, phase: idx * 1.4 });
+            }
+          }
+        });
+
+        // 4. TROPHY ROOM (-12, -15.5): Earned Achievements & Dream Stars
+        const trophies = progress.achievements || [];
+        const dispCount = Math.max(1, Math.min(4, trophies.length));
+        for (let i = 0; i < dispCount; i++) {
+          const tx = -15.5 + i * 2.4, tz = -15.5;
+          const ped = outlined(new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.78, 1.3, 10), toon("#fbf8ef")), 0.03);
+          ped.position.set(tx, HOME_BASE_Y + 0.65, tz);
+          const cupCol = trophies.length > 0 ? "#f2c230" : "#b8b0c4";
+          const cup = outlined(new THREE.Mesh(CGEO.oct, toon(cupCol)), 0.04);
+          cup.scale.set(0.55, 0.85, 0.55);
+          cup.position.set(tx, HOME_BASE_Y + 1.9, tz);
+          homeDynamicGroup.add(ped, cup);
+        }
+        homeState.interactables.push({ x: -12, z: -15.5, radius: 5.5, label: `Inspect Trophies (${trophies.length}/${ACHIEVEMENTS.length})`, action: () => toggleJournal("achievements") });
+
+        // 5. PERSONAL GARAGE (13, -15.5): Unlocked Showcase Cars
+        const fCars = (progress.home?.featuredCars?.length ? progress.home.featuredCars : progress.unlockedCars).slice(0, 2);
+        fCars.forEach((cid, idx) => {
+          const cDef = CAR_COLLECTION.find((c) => c.id === cid) || CAR_COLLECTION[0];
+          const gx = 10.5 + idx * 5.2, gz = -15.5;
+          const pad = outlined(new THREE.Mesh(vbox(4.2, 0.25, 6.2), toon("#dad2c0")), 0.03);
+          pad.position.set(gx, HOME_BASE_Y + 0.12, gz);
+          homeDynamicGroup.add(pad);
+          if (typeof buildCarSkin === "function") {
+            const cm = buildCarSkin(cDef);
+            cm.position.set(gx, HOME_BASE_Y + 0.3, gz);
+            cm.scale.setScalar(0.82);
+            homeDynamicGroup.add(cm);
+            homeState.roomCars.push(cm);
+          }
+        });
+        homeState.interactables.push({
+          x: 13,
+          z: -15.5,
+          radius: 6.2,
+          label: "Garage Showcase (Switch Car)",
+          action: () => openHomeModal("collections"),
+        });
+
+        // 6. COMPANION AREA (12, 8): Pet Cushion & Toy Ball
+        const cushion = outlined(new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.9, 0.36, 16), toon("#e0418f")), 0.04);
+        cushion.position.set(12, HOME_BASE_Y + 0.2, 8);
+        const toy = outlined(new THREE.Mesh(CGEO.sph, toon("#f2c230")), 0.03);
+        toy.scale.setScalar(0.45);
+        toy.position.set(10.1, HOME_BASE_Y + 0.45, 7.2);
+        homeState.toyBall = toy;
+        homeDynamicGroup.add(cushion, toy);
+        homeState.interactables.push({
+          x: 12,
+          z: 8,
+          radius: 4.8,
+          label: `Play with ${activeCompanionDef().name}`,
+          action: () => {
+            interactCompanion();
+            if (homeState.toyBall) {
+              homeState.toyBall.position.x = 10 + Math.sin(game.t * 4) * 1.4;
+              homeState.toyBall.position.z = 7 + Math.cos(game.t * 4) * 1.4;
+            }
+          },
+        });
+
+        // 7. STORAGE & DECORATION ALCOVE (-12, 8): Workbench & Supply Chests
+        const bench = outlined(new THREE.Mesh(vbox(3.8, 1.3, 1.7), toon("#9a6c3f")), 0.04);
+        bench.position.set(-12, HOME_BASE_Y + 0.65, 8);
+        const trunk = outlined(new THREE.Mesh(vbox(1.7, 1.0, 1.2), toon("#d6452f")), 0.03);
+        trunk.position.set(-14.6, HOME_BASE_Y + 0.5, 8.2);
+        homeDynamicGroup.add(bench, trunk);
+        homeState.interactables.push({
+          x: -12,
+          z: 8,
+          radius: 5.2,
+          label: "Open Customization Studio",
+          action: () => openHomeModal("customize"),
+        });
+
+        // Exit Door at (0, 14.5)
+        const exSign = outlined(new THREE.Mesh(vbox(6.8, 1.6, 0.35), new THREE.MeshBasicMaterial({ map: makeMuseumSignTex("EXIT TO PAPER WORLD", "PRESS [E] AT DOOR", "#d6452f") })), 0.04);
+        exSign.position.set(0, HOME_BASE_Y + 4.4, hd - 2.6);
+        const exMat = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.1, 24).rotateX(-Math.PI / 2), toon("#d6452f", { side: THREE.DoubleSide }));
+        exMat.position.set(HOME_EXIT_POS.x, HOME_BASE_Y + 0.06, HOME_EXIT_POS.z);
+        homeDynamicGroup.add(exSign, exMat);
+        homeState.interactables.push({ x: HOME_EXIT_POS.x, z: HOME_EXIT_POS.z, radius: 5.2, label: "Step Outside to Paper World", action: () => exitHome() });
+      }
+
+      function enterHome() {
+        if (homeState.active) return;
+        if (typeof museumState !== "undefined" && museumState.active) exitMuseum();
+        if (typeof dreamState !== "undefined" && dreamState.active) exitDreamRealm();
+        if (glider.on) toggleFly(glider.kind);
+        closeModals();
+        homeState.savedCar = { x: car.x, y: car.y, z: car.z, heading: car.heading, v: car.v };
+        homeState.savedMode = game.mode;
+        homeState.savedSkin = car.skin;
+        homeState.savedWeather = { snowOn: ENV.snowOn, rainOn: ENV.rainOn };
+        ENV.snowOn = false;
+        ENV.rainOn = false;
+        homeState.active = true;
+        homeGroup.visible = true;
+        document.body.classList.add("in-home");
+        for (const c of chunks.values()) c.group.visible = false;
+        for (const pk of parked) pk.g.visible = false;
+        for (const r of ranges) r.visible = false;
+        if (museumPavilion) museumPavilion.g.visible = false;
+        if (homeExteriorGroup) homeExteriorGroup.visible = false;
+        for (const dc of dreamCottages) dc.g.visible = false;
+        setSkin(humanSkin);
+        game.mode = "walk";
+        $("walkBtn").textContent = "Get in ⏎";
+        car.x = 0;
+        car.z = 9.5;
+        car.y = HOME_BASE_Y;
+        car.heading = 0;
+        car.v = 0;
+        car.air = false;
+        car.vy = 0;
+        car.g.position.set(car.x, car.y, car.z);
+        carPos.set(car.x, car.y, car.z);
+        game.camYaw = 0;
+        progress.home.visits = (progress.home.visits || 0) + 1;
+        rebuildHomeInterior();
+        applyEnv();
+        syncHomeHud();
+        saveProgress();
+        const weatherNote = homeState.savedWeather.snowOn
+          ? `${activeCompanionDef().name} curls happily near the warm fireplace away from the snow!`
+          : homeState.savedWeather.rainOn
+            ? `${activeCompanionDef().name} shakes off the raindrops inside your cozy living room!`
+            : "Walk through all 7 rooms or use the bottom bar to jump anywhere.";
+        showTip(`🏠 Welcome Home (Lv.${progress.home.level})`, (HOME_UPGRADES[progress.home.level - 1] || HOME_UPGRADES[0]).name, weatherNote, 4800);
+      }
+
+      function exitHome() {
+        if (!homeState.active) return;
+        if (glider.on) toggleFly(glider.kind);
+        homeState.active = false;
+        homeState.previewStyles = null;
+        homeGroup.visible = false;
+        document.body.classList.remove("in-home");
+        for (const c of chunks.values()) c.group.visible = true;
+        for (const pk of parked) pk.g.visible = true;
+        for (const r of ranges) r.visible = true;
+        if (museumPavilion) museumPavilion.g.visible = true;
+        if (homeExteriorGroup) homeExteriorGroup.visible = true;
+        for (const dc of dreamCottages) dc.g.visible = true;
+        if (homeState.savedWeather) {
+          ENV.snowOn = homeState.savedWeather.snowOn;
+          ENV.rainOn = homeState.savedWeather.rainOn;
+        }
+        if (homeState.savedMode === "drive") {
+          setSkin(homeState.savedSkin || activeCarSkin());
+          game.mode = "drive";
+          $("walkBtn").textContent = "Get out ⎋";
+        }
+        // Step player right outside front porch if saved near home, otherwise restore exact savedCar
+        if (homeState.savedCar) {
+          car.x = homeState.savedCar.x;
+          car.z = homeState.savedCar.z;
+          car.heading = homeState.savedCar.heading;
+          car.y = groundAt(car.x, car.z);
+          car.v = 0;
+          car.air = false;
+          car.vy = 0;
+          car.g.position.set(car.x, car.y, car.z);
+          carPos.set(car.x, car.y, car.z);
+          game.camYaw = car.heading;
+        }
+        buildHomeExterior();
+        applyEnv();
+        if (typeof syncWeatherUI === "function") syncWeatherUI();
+        saveProgress();
+        toast("✦ Stepped outside into Paper World");
+      }
+
+      function syncHomeHud() {
+        const rm = HOME_ROOMS.find((r) => r.id === homeState.currentRoom) || HOME_ROOMS[0];
+        if ($("homeRoomTag")) $("homeRoomTag").textContent = `🏠 ${rm.name}`;
+        document.querySelectorAll("[data-homeroom]").forEach((b) =>
+          b.classList.toggle("on", b.dataset.homeroom === homeState.currentRoom),
+        );
+      }
+
+      function goToHomeRoom(roomId) {
+        const rm = HOME_ROOMS.find((r) => r.id === roomId);
+        if (!rm) return;
+        if (!homeState.active) enterHome();
+        homeState.currentRoom = rm.id;
+        car.x = rm.x;
+        car.z = rm.z + 2.5;
+        car.y = HOME_BASE_Y;
+        car.heading = 0;
+        car.v = 0;
+        car.g.position.set(car.x, car.y, car.z);
+        carPos.set(car.x, car.y, car.z);
+        game.camYaw = 0;
+        syncHomeHud();
+        toast(`🏠 ${rm.name}`);
+      }
+
+      function collideHome(RAD = 0.8) {
+        const lv = Math.max(1, Math.min(5, progress.home?.level || 1));
+        const upg = HOME_UPGRADES[lv - 1] || HOME_UPGRADES[0];
+        const hw = upg.floorW / 2 - 1.2 - RAD;
+        const hd = upg.floorD / 2 - 1.2 - RAD;
+        car.x = clamp(car.x, -hw, hw);
+        car.z = clamp(car.z, -2 - hd, -2 + hd);
+      }
+
+      function updateHome(dt) {
+        const t = game.t;
+        if (homeState.windmillBlade) homeState.windmillBlade.rotation.z -= dt * 1.4;
+        if (homeState.extSpire) homeState.extSpire.rotation.y += dt * 0.9;
+        if (homeState.extRoofSnow) {
+          const snowAmt = clamp(Math.max(ENV.snowAccum || 0, (progress.season?.idx || 0) === 3 ? 0.55 : 0), 0, 1);
+          homeState.extRoofSnow.visible = snowAmt > 0.28;
+        }
+        if (homeState.extMailGlow) {
+          const hasUnread = unreadHomeMailCount() > 0;
+          homeState.extMailGlow.visible = hasUnread;
+          if (hasUnread) homeState.extMailGlow.rotation.z = Math.sin(t * 4) * 0.2;
+        }
+        if (!homeState.active) return;
+        if (homeState.fireFlame) {
+          const s = 0.85 + Math.sin(t * 9.5) * 0.14;
+          homeState.fireFlame.scale.set(s, 1.15 + Math.cos(t * 11) * 0.22, s);
+        }
+        for (const rb of homeState.roomBirds) {
+          rb.mesh.position.y = rb.baseY + Math.sin(t * 2.2 + rb.phase) * 0.12;
+          if (typeof animateBirdMesh === "function") animateBirdMesh(rb.mesh, rb.id, t, { flapBoost: 0.18 });
+        }
+        for (const rc of homeState.roomCars) {
+          rc.rotation.y += dt * 0.22;
+        }
+        // Track nearest room for HUD highlight
+        let br = homeState.currentRoom, bd = 1e9;
+        for (const rm of HOME_ROOMS) {
+          const d = Math.hypot(car.x - rm.x, car.z - rm.z);
+          if (d < bd) { bd = d; br = rm.id; }
+        }
+        if (bd < 11 && br !== homeState.currentRoom) {
+          homeState.currentRoom = br;
+          syncHomeHud();
+        }
+      }
+
+      function nearestHomeInteractable() {
+        const list = homeState.active ? homeState.interactables : homeState.exteriorInteractables;
+        let best = null, bd = 1e9;
+        for (const it of list) {
+          const d = Math.hypot(car.x - it.x, car.z - it.z);
+          if (d < it.radius && d < bd) {
+            bd = d;
+            best = it;
+          }
+        }
+        return best;
+      }
+
+      function useHomeBed() {
+        progress.home.bedUses = (progress.home.bedUses || 0) + 1;
+        ENV.auto = false;
+        const nextHour = ENV.hour >= 18 || ENV.hour < 5 ? 8.0 : 21.5;
+        ENV.target = nextHour;
+        ENV.hour = nextHour;
+        if (typeof applyEnv === "function") applyEnv();
+        saveProgress();
+        spawnBurst(carPos.clone().add(V3().set(0, 1.5, 0)), "#ffe066", 28);
+        if (typeof recordChime === "function") recordChime();
+        showTip("🛏 Rested & Saved", nextHour < 12 ? "Morning Sunshine (08:00)" : "Starlight Night (21:30)", "Your journey progress is saved. Step into any Dream Cottage outdoors or press Z to plan your next trip!", 4200);
+        toast(nextHour < 12 ? "☀ Woke up refreshed at dawn · Game saved" : "🌙 Rested until starry night · Game saved");
+      }
+
+      function openHomeDesk() {
+        openHomeModal("overview");
+      }
+
+      function tendHomeGarden() {
+        const today = new Date().toISOString().slice(0, 10);
+        progress.home.flowersPlanted = (progress.home.flowersPlanted || 1) + 1;
+        spawnBurst(V3().set(HOME_POS.x, HOME_POS.groundY + 1.4, HOME_POS.z), "#ff87c3", 28);
+        if (progress.home.lastWaterDate !== today) {
+          progress.home.lastWaterDate = today;
+          awardGold(4, "Daily Garden Bloom");
+          awardXP(25, "Garden Care");
+          toast("🌸 Garden watered! +4 Gold · +25 XP");
+        } else {
+          awardXP(10, "Garden Tend");
+          toast("🌼 Paper flowers bloomed brighter! (+10 XP)");
+        }
+        buildHomeExterior();
+        saveProgress();
+      }
+
+      function openHomeModal(tab = "overview") {
+        const m = $("homeModal");
+        if (!m) return;
+        closeModals();
+        homeState.modalTab = tab;
+        m.classList.add("show");
+        renderHomeModal();
+      }
+
+      function renderHomeModal() {
+        const m = $("homeModal");
+        if (!m || !m.classList.contains("show")) return;
+        const lv = Math.max(1, Math.min(5, progress.home?.level || 1));
+        const upg = HOME_UPGRADES[lv - 1] || HOME_UPGRADES[0];
+        const unread = unreadHomeMailCount();
+        if ($("homeModalTitle")) $("homeModalTitle").textContent = `My Home · Level ${lv} (${upg.name})`;
+        if ($("homeMailBadge")) $("homeMailBadge").textContent = unread > 0 ? `(${unread})` : "";
+        document.querySelectorAll("[data-hometab]").forEach((b) => b.classList.toggle("on", b.dataset.hometab === homeState.modalTab));
+        if ($("homeModalSummary")) {
+          $("homeModalSummary").textContent = `◉ ${progress.gold} Gold · Home Visits: ${progress.home.visits || 0} · Unlocked Cars: ${progress.unlockedCars.length} · Birds: ${progress.unlockedBirds.length} · Achievements: ${progress.achievements.length}`;
+        }
+
+        const body = $("homeModalBody");
+        if (!body) return;
+        const tab = homeState.modalTab;
+
+        if (tab === "overview") {
+          const distHome = Math.round(Math.hypot(car.x - HOME_POS.x, car.z - HOME_POS.z));
+          body.innerHTML = `
+            <div class="home-hero">
+              <div>
+                <div class="tiny" style="color:var(--red)">PERMANENT PAPER WORLD ESTATE · LV.${lv}</div>
+                <h4 style="font:700 18px/1.2 'Caveat Brush',cursive;margin:2px 0">${escAttr(upg.name)}</h4>
+                <p class="tiny" style="text-transform:none;letter-spacing:0;color:#4a455a">${escAttr(upg.desc)} (${distHome}m from your current position)</p>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="btn on" id="hmEnterBtn" type="button">${homeState.active ? "Exit Home ⎋" : "🚪 Enter Home"}</button>
+                <button class="btn" id="hmGpsHomeBtn" type="button">🧭 Navigate Home</button>
+                <button class="btn" id="hmMapBtn" type="button">🗺 World Map</button>
+              </div>
+            </div>
+            <div class="pw-grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+              <div class="pw-item"><div><b>7 Interactive Rooms</b><br><small>Living Room, Bedroom, Collection Room, Trophy Room, Garage, Companion Area & Storage</small></div></div>
+              <div class="pw-item"><div><b>Companion Mood</b><br><small>${escAttr(activeCompanionDef().name)} is ${homeState.active ? "exploring indoors with you" : "traveling beside you"}</small></div></div>
+              <div class="pw-item"><div><b>Personal Desk Quick Hub</b><br><small style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px"><button class="btn btn-sm" id="hmDeskJour" type="button">Missions & Lore</button><button class="btn btn-sm" id="hmDeskCol" type="button">Collections</button></small></div></div>
+            </div>`;
+          if ($("hmEnterBtn")) $("hmEnterBtn").onclick = () => { closeModals(); homeState.active ? exitHome() : enterHome(); };
+          if ($("hmGpsHomeBtn")) $("hmGpsHomeBtn").onclick = () => { closeModals(); setGpsTarget(HOME_POS.x, HOME_POS.z, "MY HOME", "#f2c230", "my_home"); };
+          if ($("hmMapBtn")) $("hmMapBtn").onclick = () => { closeModals(); toggleAtlas(); setAtlasPreset("home"); };
+          if ($("hmDeskJour")) $("hmDeskJour").onclick = () => toggleJournal("missions");
+          if ($("hmDeskCol")) $("hmDeskCol").onclick = () => toggleHangar("cars");
+        } else if (tab === "customize") {
+          const curStyles = activeHomeStyles();
+          const hasPreview = !!homeState.previewStyles;
+          const sections = [
+            { key: "wall", title: "Wall Paper & Paint" },
+            { key: "floor", title: "Floor Material" },
+            { key: "rug", title: "Living Room Rug" },
+            { key: "roof", title: "Exterior Roof Color" },
+            { key: "light", title: "Indoor Lighting Mood" },
+            { key: "art", title: "Living Room Wall Display" },
+          ];
+          body.innerHTML = `
+            ${hasPreview ? `<div class="home-preview-bar">
+              <span>✨ <b>Live Preview Active</b> — inspect your home before saving!</span>
+              <div style="display:flex;gap:6px">
+                <button class="btn btn-sm on" id="hmApplyPreview" type="button">✓ Confirm & Save</button>
+                <button class="btn btn-sm" id="hmDiscardPreview" type="button">↺ Discard</button>
+              </div>
+            </div>` : ""}
+            ${sections.map((sec) => {
+              const items = HOME_STYLES[sec.key] || [];
+              return `<div style="margin-bottom:12px">
+                <div class="tiny" style="color:var(--teal);margin-bottom:5px">${sec.title}</div>
+                <div class="pw-grid" style="grid-template-columns:repeat(auto-fill,minmax(205px,1fr))">
+                  ${items.map((it) => {
+                    const unlocked = (progress.home.unlockedStyles || []).includes(it.id);
+                    const eq = curStyles[sec.key] === it.id;
+                    const canBuy = !unlocked && it.canUnlock();
+                    return `<div class="pw-item${eq ? " eq" : ""}">
+                      <div style="display:flex;align-items:center;gap:8px">
+                        <span class="home-swatch" style="background:${it.hex}"></span>
+                        <div><b>${escAttr(it.name)}</b><br><small>${unlocked ? (eq ? "Active" : "Unlocked") : escAttr(it.unlockText)}</small></div>
+                      </div>
+                      <div class="pw-actions">
+                        ${unlocked
+                          ? `<button class="btn btn-sm${eq ? " on" : ""}" data-hmstyle="${sec.key}:${it.id}" type="button">${eq ? "Selected" : "Preview"}</button>`
+                          : `<button class="btn btn-sm${canBuy ? " gold" : ""}" data-hmunlock="${sec.key}:${it.id}" ${canBuy ? "" : "disabled"} type="button">${it.cost > 0 ? `Unlock ${it.cost}G` : "Locked"}</button>`}
+                      </div>
+                    </div>`;
+                  }).join("")}
+                </div>
+              </div>`;
+            }).join("")}`;
+          body.querySelectorAll("[data-hmstyle]").forEach((b) => {
+            b.onclick = () => {
+              const [k, id] = b.dataset.hmstyle.split(":");
+              if (!homeState.previewStyles) homeState.previewStyles = { ...progress.home.styles };
+              homeState.previewStyles[k] = id;
+              if (homeState.active) rebuildHomeInterior();
+              else buildHomeExterior();
+              renderHomeModal();
+            };
+          });
+          body.querySelectorAll("[data-hmunlock]").forEach((b) => {
+            b.onclick = () => {
+              const [k, id] = b.dataset.hmunlock.split(":");
+              const def = (HOME_STYLES[k] || []).find((x) => x.id === id);
+              if (!def || !def.canUnlock() || progress.gold < def.cost) return;
+              progress.gold -= def.cost;
+              updGoldHud();
+              progress.home.unlockedStyles.push(id);
+              if (!homeState.previewStyles) homeState.previewStyles = { ...progress.home.styles };
+              homeState.previewStyles[k] = id;
+              if (homeState.active) rebuildHomeInterior();
+              else buildHomeExterior();
+              saveProgress();
+              toast(`✦ Unlocked ${def.name}! Click Confirm & Save to keep.`);
+              renderHomeModal();
+            };
+          });
+          if ($("hmApplyPreview")) $("hmApplyPreview").onclick = () => {
+            Object.assign(progress.home.styles, homeState.previewStyles || {});
+            homeState.previewStyles = null;
+            if (homeState.active) rebuildHomeInterior();
+            buildHomeExterior();
+            saveProgress();
+            toast("🏠 Home style saved!");
+            renderHomeModal();
+          };
+          if ($("hmDiscardPreview")) $("hmDiscardPreview").onclick = () => {
+            homeState.previewStyles = null;
+            if (homeState.active) rebuildHomeInterior();
+            buildHomeExterior();
+            renderHomeModal();
+          };
+        } else if (tab === "garden") {
+          const placed = new Set(progress.home.gardenItems || []);
+          const owned = new Set(progress.home.unlockedGardenItems || []);
+          body.innerHTML = `
+            <div class="home-hero">
+              <div><b>Courtyard Flower Garden</b><br><small>Plant paper flowers & seasonal decor outside your cottage. Flowers planted: ${progress.home.flowersPlanted || 1}</small></div>
+              <button class="btn on" id="hmWaterGarden" type="button">💧 Water & Bloom Flowers</button>
+            </div>
+            <div class="pw-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">
+              ${HOME_GARDEN_CATALOG.map((g) => {
+                const isOwned = owned.has(g.id);
+                const isPlaced = placed.has(g.id);
+                const afford = progress.gold >= g.cost;
+                return `<div class="pw-item${isPlaced ? " eq" : ""}">
+                  <div><b>${g.icon} ${escAttr(g.name)}</b><br><small>${escAttr(g.desc)}</small></div>
+                  <div class="pw-actions">
+                    ${isOwned
+                      ? `<button class="btn btn-sm${isPlaced ? " on" : ""}" data-hmgarden="${g.id}" type="button">${isPlaced ? "Placed ✓" : "Place"}</button>`
+                      : `<button class="btn btn-sm gold" data-hmbuygarden="${g.id}" ${afford ? "" : "disabled"} type="button">Buy ${g.cost}G</button>`}
+                  </div>
+                </div>`;
+              }).join("")}
+            </div>`;
+          if ($("hmWaterGarden")) $("hmWaterGarden").onclick = () => { tendHomeGarden(); renderHomeModal(); };
+          body.querySelectorAll("[data-hmgarden]").forEach((b) => {
+            b.onclick = () => {
+              const id = b.dataset.hmgarden;
+              const arr = progress.home.gardenItems;
+              const idx = arr.indexOf(id);
+              if (idx >= 0) arr.splice(idx, 1);
+              else arr.push(id);
+              buildHomeExterior();
+              saveProgress();
+              renderHomeModal();
+            };
+          });
+          body.querySelectorAll("[data-hmbuygarden]").forEach((b) => {
+            b.onclick = () => {
+              const g = HOME_GARDEN_CATALOG.find((x) => x.id === b.dataset.hmbuygarden);
+              if (!g || progress.gold < g.cost) return;
+              progress.gold -= g.cost;
+              updGoldHud();
+              progress.home.unlockedGardenItems.push(g.id);
+              progress.home.gardenItems.push(g.id);
+              buildHomeExterior();
+              saveProgress();
+              toast(`🌻 Planted ${g.name}!`);
+              renderHomeModal();
+            };
+          });
+        } else if (tab === "collections") {
+          const fc0 = progress.home.featuredCars?.[0] || progress.selectedCar;
+          const fb0 = progress.home.featuredBirds?.[0] || progress.selectedBird;
+          body.innerHTML = `
+            <div style="margin-bottom:12px">
+              <div class="tiny" style="color:var(--teal);margin-bottom:5px">Featured Car (Carport & Personal Garage)</div>
+              <div class="pw-grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">
+                ${CAR_COLLECTION.filter((c) => progress.unlockedCars.includes(c.id)).map((c) => {
+                  const sel = fc0 === c.id;
+                  return `<div class="pw-item${sel ? " eq" : ""}">
+                    <div><b>🚗 ${escAttr(c.name)}</b><br><small>${escAttr(c.tag || "Car")}</small></div>
+                    <button class="btn btn-sm${sel ? " on" : ""}" data-hmcar="${c.id}" type="button">${sel ? "Displayed" : "Display"}</button>
+                  </div>`;
+                }).join("")}
+              </div>
+            </div>
+            <div>
+              <div class="tiny" style="color:var(--teal);margin-bottom:5px">Featured Birds (Collection Room Perches)</div>
+              <div class="pw-grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">
+                ${BIRDS.filter((b) => progress.unlockedBirds.includes(b.id)).map((b) => {
+                  const sel = (progress.home.featuredBirds || []).includes(b.id) || fb0 === b.id;
+                  return `<div class="pw-item${sel ? " eq" : ""}">
+                    <div><b>🦅 ${escAttr(b.name)}</b><br><small>${escAttr(b.ability || "Bird")}</small></div>
+                    <button class="btn btn-sm${sel ? " on" : ""}" data-hmbird="${b.id}" type="button">${sel ? "On Perch" : "Feature"}</button>
+                  </div>`;
+                }).join("")}
+              </div>
+            </div>`;
+          body.querySelectorAll("[data-hmcar]").forEach((b) => {
+            b.onclick = () => {
+              const id = b.dataset.hmcar;
+              progress.home.featuredCars = [id, ...progress.unlockedCars.filter((x) => x !== id)].slice(0, 2);
+              buildHomeExterior();
+              if (homeState.active) rebuildHomeInterior();
+              saveProgress();
+              renderHomeModal();
+            };
+          });
+          body.querySelectorAll("[data-hmbird]").forEach((b) => {
+            b.onclick = () => {
+              const id = b.dataset.hmbird;
+              const arr = progress.home.featuredBirds || [];
+              if (arr.includes(id) && arr.length > 1) arr.splice(arr.indexOf(id), 1);
+              else if (!arr.includes(id)) arr.unshift(id);
+              progress.home.featuredBirds = arr.slice(0, 3);
+              if (homeState.active) rebuildHomeInterior();
+              saveProgress();
+              renderHomeModal();
+            };
+          });
+        } else if (tab === "mailbox") {
+          const avail = HOME_MAILBOX_LETTERS.filter((l) => l.cond());
+          const claimed = new Set(progress.home.claimedMail || []);
+          const read = new Set(progress.home.readMail || []);
+          body.innerHTML = `<div class="pw-grid" style="grid-template-columns:1fr">
+            ${avail.map((l) => {
+              const isClaimed = claimed.has(l.id);
+              const isRead = read.has(l.id);
+              const matDef = MATERIALS[l.mat];
+              return `<div class="home-mail-card${!isClaimed || !isRead ? " unread" : ""}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                  <div><div class="tiny" style="color:var(--red)">From: ${escAttr(l.from)}</div><b>${escAttr(l.title)}</b></div>
+                  <div style="display:flex;gap:6px">
+                    ${!isClaimed ? `<button class="btn btn-sm gold" data-hmclaim="${l.id}" type="button">🎁 Claim +${l.gold}G ${matDef ? `+ ${l.matCount} ${matDef.icon}` : ""}</button>` : `<span class="tiny" style="color:var(--teal)">✓ Gift Claimed</span>`}
+                  </div>
+                </div>
+                <p style="font:500 12px/1.45 'DM Sans',sans-serif;color:#3d384c">${escAttr(l.body)}</p>
+              </div>`;
+            }).join("")}
+          </div>`;
+          for (const l of avail) if (!read.has(l.id)) progress.home.readMail.push(l.id);
+          saveProgress();
+          body.querySelectorAll("[data-hmclaim]").forEach((b) => {
+            b.onclick = () => {
+              const l = HOME_MAILBOX_LETTERS.find((x) => x.id === b.dataset.hmclaim);
+              if (!l || progress.home.claimedMail.includes(l.id)) return;
+              progress.home.claimedMail.push(l.id);
+              awardGold(l.gold, l.title);
+              if (l.mat && typeof awardMaterial === "function") awardMaterial(l.mat, l.matCount || 1, true);
+              buildHomeExterior();
+              saveProgress();
+              renderHomeModal();
+            };
+          });
+        } else if (tab === "upgrade") {
+          body.innerHTML = `<div class="pw-grid" style="grid-template-columns:1fr">
+            ${HOME_UPGRADES.map((u) => {
+              const owned = lv >= u.level;
+              const isNext = u.level === lv + 1;
+              const matReqs = Object.entries(u.mats || {});
+              const hasMats = matReqs.every(([mk, qty]) => (progress.materials?.[mk] || 0) >= qty);
+              const canUpgrade = isNext && progress.gold >= u.gold && hasMats;
+              const reqStr = [u.gold ? `${u.gold} Gold` : "", ...matReqs.map(([mk, qty]) => `${qty} ${MATERIALS[mk]?.icon || ""} ${MATERIALS[mk]?.name || mk}`)].filter(Boolean).join(" · ");
+              return `<div class="pw-item${lv === u.level ? " eq" : ""}">
+                <div>
+                  <b>Level ${u.level} · ${escAttr(u.name)}</b><br>
+                  <small>${escAttr(u.desc)}</small>
+                  ${u.level > 1 ? `<div class="tiny" style="margin-top:4px;color:var(--teal)">Cost: ${escAttr(reqStr)}</div>` : ""}
+                </div>
+                <div>
+                  ${owned ? `<span class="tiny" style="color:var(--teal)">${lv === u.level ? "★ CURRENT" : "✓ UNLOCKED"}</span>`
+                    : isNext ? `<button class="btn btn-sm${canUpgrade ? " gold" : ""}" id="hmDoUpgradeBtn" ${canUpgrade ? "" : "disabled"} type="button">⬆ Upgrade Home</button>`
+                    : `<span class="tiny">Reach Lv.${u.level - 1}</span>`}
+                </div>
+              </div>`;
+            }).join("")}
+          </div>`;
+          if ($("hmDoUpgradeBtn")) $("hmDoUpgradeBtn").onclick = () => {
+            const nextUpg = HOME_UPGRADES[lv];
+            if (!nextUpg || progress.gold < nextUpg.gold) return;
+            for (const [mk, qty] of Object.entries(nextUpg.mats || {})) {
+              if ((progress.materials?.[mk] || 0) < qty) return;
+            }
+            progress.gold -= nextUpg.gold;
+            for (const [mk, qty] of Object.entries(nextUpg.mats || {})) progress.materials[mk] -= qty;
+            progress.home.level = nextUpg.level;
+            updGoldHud();
+            buildHomeExterior();
+            if (homeState.active) rebuildHomeInterior();
+            saveProgress();
+            if (typeof legendaryFanfare === "function") legendaryFanfare("legendary");
+            spawnBurst(carPos.clone().add(V3().set(0, 2, 0)), "#f2c230", 48);
+            toast(`🏠 Home Upgraded to Level ${nextUpg.level}: ${nextUpg.name}!`);
+            renderHomeModal();
+          };
+        }
+      }
+
+      document.querySelectorAll("[data-hometab]").forEach((b) => {
+        b.onclick = () => {
+          homeState.modalTab = b.dataset.hometab;
+          renderHomeModal();
+        };
+      });
+      if ($("homeModalClose")) $("homeModalClose").onclick = () => closeModals();
+      if ($("homeOpenStudioBtn")) $("homeOpenStudioBtn").onclick = () => openHomeModal("customize");
+      if ($("homeOpenMailBtn")) $("homeOpenMailBtn").onclick = () => openHomeModal("mailbox");
+      if ($("homeExitBtn")) $("homeExitBtn").onclick = () => exitHome();
+      document.querySelectorAll("[data-homeroom]").forEach((b) => {
+        b.onclick = () => goToHomeRoom(b.dataset.homeroom);
+      });
+
       function updateSkyLife(dt) {
         const t = game.t;
         const inDream = dreamState.active;
         const inMuseum = typeof museumState !== "undefined" && museumState.active;
+        const inHome = typeof homeState !== "undefined" && homeState.active;
         dreamState.blend = damp(dreamState.blend, inDream ? 1 : 0, 3.2, dt);
 
-        floatingIslands.visible = !inDream && !inMuseum;
+        floatingIslands.visible = !inDream && !inMuseum && !inHome;
         if (floatingIslands.visible) {
           floatingIslands.children.forEach((ig) => {
             const u = ig.userData;
@@ -26335,7 +28923,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         // Seasonal falling leaves / cherry petals
         const sIdx = progress.season ? progress.season.idx : 0;
         const isBloomEv = eventSystem.active && eventSystem.active.id === "butterfly_bloom";
-        const showLeaves = !inDream && (sIdx === 0 || sIdx === 2 || isBloomEv);
+        const showLeaves = !inDream && !inMuseum && !inHome && (sIdx === 0 || sIdx === 2 || isBloomEv);
         leafMesh.visible = showLeaves;
         if (showLeaves) {
           const palette = sIdx === 2 && !isBloomEv ? leafColAutumn : leafColSpring;
@@ -26359,7 +28947,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         }
 
         // Bioluminescent night blooms
-        const showBlooms = !inDream && env.glow > 0.35;
+        const showBlooms = !inDream && !inMuseum && !inHome && env.glow > 0.35;
         nightBloomMesh.visible = showBlooms;
         if (showBlooms) {
           nbMat.opacity = clamp((env.glow - 0.35) * 1.5, 0, 0.92);
@@ -26411,7 +28999,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           }
         }
 
-        const o = inDream ? 0.85 : clamp((env.glow - 0.25) * 1.6, 0, 1);
+        const o = inHome || inMuseum ? 0 : inDream ? 0.85 : clamp((env.glow - 0.25) * 1.6, 0, 1);
         ffMat.opacity = o;
         fireflies.visible = o > 0.02;
         if (fireflies.visible) {
@@ -26469,7 +29057,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         wasHit = false;
       const SURF_V = { road: 34, grass: 25, forest: 20, rock: 22, water: 8 };
       function obstacleTop(x, z, pad) {
-        if ((typeof dreamState !== "undefined" && dreamState.active) || (typeof museumState !== "undefined" && museumState.active)) return -1e9;
+        if ((typeof dreamState !== "undefined" && dreamState.active) || (typeof museumState !== "undefined" && museumState.active) || (typeof homeState !== "undefined" && homeState.active)) return -1e9;
         // highest collider whose footprint (grown by pad) covers x,z
         const ccx = Math.floor(x / CH),
           ccz = Math.floor(z / CH);
@@ -26499,7 +29087,8 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         return top;
       }
       function surfaceAt(x, z) {
-        if (typeof museumState !== "undefined" && museumState.active) return "road";
+        if ((typeof museumState !== "undefined" && museumState.active) || (typeof homeState !== "undefined" && homeState.active)) return "road";
+        if (typeof HOME_POS !== "undefined" && Math.hypot(x - HOME_POS.x, z - HOME_POS.z) < 16) return "road";
         if (typeof dreamState !== "undefined" && dreamState.active) {
           return dreamGroundAt(x, z) < DREAM_SEA_Y + 0.15 ? "water" : "grass";
         }
@@ -26514,6 +29103,10 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         return "grass";
       }
       function collide(RAD = 1.6) {
+        if (typeof homeState !== "undefined" && homeState.active) {
+          collideHome(RAD);
+          return;
+        }
         if (typeof museumState !== "undefined" && museumState.active) {
           collideMuseum(RAD);
           return;
@@ -26587,6 +29180,36 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
               }
             }
           }
+        if (typeof homeState !== "undefined" && homeState.colliders && Math.hypot(car.x - HOME_POS.x, car.z - HOME_POS.z) < 28) {
+          for (const o of homeState.colliders) {
+            const ox = car.x - o.x, oz = car.z - o.z;
+            if (ox * ox + oz * oz > (o.rr + RAD + 1) * (o.rr + RAD + 1)) continue;
+            const lu = ox * o.ux + oz * o.uz,
+              lv = ox * o.vx + oz * o.vz,
+              cu = clamp(lu, -o.hu, o.hu),
+              cv = clamp(lv, -o.hv, o.hv);
+            let du = lu - cu, dv = lv - cv, d = Math.hypot(du, dv);
+            if (d < RAD) {
+              if (d < 1e-4) {
+                const pu = o.hu - Math.abs(lu), pv = o.hv - Math.abs(lv);
+                if (pu < pv) {
+                  du = Math.sign(lu) || 1;
+                  car.x += o.ux * du * (pu + RAD);
+                  car.z += o.uz * du * (pu + RAD);
+                } else {
+                  dv = Math.sign(lv) || 1;
+                  car.x += o.vx * dv * (pv + RAD);
+                  car.z += o.vz * dv * (pv + RAD);
+                }
+              } else {
+                const k = (RAD - d) / d;
+                car.x += (o.ux * du + o.vx * dv) * k;
+                car.z += (o.uz * du + o.vz * dv) * k;
+              }
+              hit = true;
+            }
+          }
+        }
         for (const pk of parked) {
           const ox = car.x - pk.x,
             oz = car.z - pk.z,
@@ -27016,6 +29639,9 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         if (typeof museumState !== "undefined" && museumState.active && camera.position.y > MUSEUM_BASE_Y + 14.5) {
           camera.position.y = MUSEUM_BASE_Y + 14.5;
         }
+        if (typeof homeState !== "undefined" && homeState.active && camera.position.y > HOME_BASE_Y + 8.6) {
+          camera.position.y = HOME_BASE_Y + 8.6;
+        }
         if (game.shake > 0) {
           game.shake = Math.max(0, game.shake - dt);
           camera.position.y += (Math.random() - 0.5) * game.shake * 0.8;
@@ -27058,13 +29684,16 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         const d = mmImg.data;
         const inDream = typeof dreamState !== "undefined" && dreamState.active;
         const inMuseum = typeof museumState !== "undefined" && museumState.active;
-        const dreamScale = inDream ? 6 : inMuseum ? 2.4 : MMS;
+        const inHome = typeof homeState !== "undefined" && homeState.active;
+        const dreamScale = inDream ? 6 : inMuseum ? 2.4 : inHome ? 1.45 : MMS;
         for (let py = 0; py < MMN; py++)
           for (let px = 0; px < MMN; px++) {
             const x = car.x + (px - MMN / 2) * dreamScale,
               z = car.z + (py - MMN / 2) * dreamScale;
             let c;
-            if (inMuseum) {
+            if (inHome) {
+              c = Math.abs(x) <= 34 && Math.abs(z + 2) <= 28 ? [246, 236, 212] : [206, 198, 182];
+            } else if (inMuseum) {
               c = Math.hypot(x, z) <= 71 ? [250, 242, 220] : [215, 206, 186];
             } else if (inDream) {
               const dg = dreamGroundAt(x, z);
@@ -27113,7 +29742,10 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           mmG.fill();
           mmG.stroke();
         };
-        if (inMuseum) {
+        if (inHome) {
+          dot(HOME_EXIT_POS.x, HOME_EXIT_POS.z, "#d6452f", W * 0.04, true);
+          for (const rm of HOME_ROOMS) dot(rm.x, rm.z, rm.col, W * 0.032);
+        } else if (inMuseum) {
           dot(MUSEUM_EXIT_POS.x, MUSEUM_EXIT_POS.z, "#d6452f", W * 0.036, true);
           dot(0, -3, "#f2c230", W * 0.034);
           for (const w of MUSEUM_WINGS) dot(w.x, w.z, w.col, W * 0.03);
@@ -27123,6 +29755,9 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
             if (!ds.taken) dot(ds.x, ds.z, "#ffe066", W * 0.03);
           }
         } else {
+          if (typeof HOME_POS !== "undefined") {
+            dot(HOME_POS.x, HOME_POS.z, "#f2c230", W * 0.04, true);
+          }
           if (typeof museumPavilion !== "undefined" && museumPavilion) {
             dot(museumPavilion.x, museumPavilion.z, "#f2c230", W * 0.034, true);
           }
@@ -27199,18 +29834,26 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
             dot(lm.x, lm.z, done ? "#f2c230" : lm.col, W * 0.028);
           }
           if (gpsTarget) {
-            const gx = ((gpsTarget.x - car.x) / dreamScale) * s + W / 2,
-              gy = ((gpsTarget.z - car.z) / dreamScale) * s + W / 2;
             mmG.save();
-            mmG.strokeStyle = "#d6452f";
-            mmG.lineWidth = W * 0.012;
+            mmG.strokeStyle = gpsRoute?.aerial ? "#1f9a8a" : "#d6452f";
+            mmG.lineWidth = W * 0.013;
             mmG.setLineDash([W * 0.03, W * 0.022]);
             mmG.beginPath();
             mmG.moveTo(W / 2, W / 2);
-            mmG.lineTo(gx, gy);
+            if (gpsRoute && Array.isArray(gpsRoute.pts) && gpsRoute.pts.length > 1) {
+              for (let i = gpsRoute.nextIdx || 1; i < gpsRoute.pts.length; i++) {
+                const px = ((gpsRoute.pts[i].x - car.x) / dreamScale) * s + W / 2;
+                const py = ((gpsRoute.pts[i].z - car.z) / dreamScale) * s + W / 2;
+                mmG.lineTo(px, py);
+              }
+            } else {
+              const gx = ((gpsTarget.x - car.x) / dreamScale) * s + W / 2,
+                gy = ((gpsTarget.z - car.z) / dreamScale) * s + W / 2;
+              mmG.lineTo(gx, gy);
+            }
             mmG.stroke();
             mmG.restore();
-            dot(gpsTarget.x, gpsTarget.z, "#d6452f", W * 0.038);
+            dot(gpsTarget.x, gpsTarget.z, "#d6452f", W * 0.04);
           }
         }
         mmG.save();
@@ -27313,7 +29956,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         sky.position.copy(camera.position);
         skyMat.uniforms.uTime.value = t;
         seaMat.uniforms.uTime.value = t;
-        sea.visible = !(typeof museumState !== "undefined" && museumState.active);
+        sea.visible = !((typeof museumState !== "undefined" && museumState.active) || (typeof homeState !== "undefined" && homeState.active));
         sea.position.x = camera.position.x;
         sea.position.y = dreamState.active ? DREAM_SEA_Y : WATER_Y;
         sea.position.z = camera.position.z;
@@ -27371,8 +30014,9 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         }
         cGeo.attributes.position.needsUpdate = true;
         const inMuseumW = typeof museumState !== "undefined" && museumState.active;
+        const inHomeW = typeof homeState !== "undefined" && homeState.active;
         rainMesh.material.opacity = ENV.rain * 0.55;
-        rainMesh.visible = !inMuseumW && ENV.rain > 0.02;
+        rainMesh.visible = !inMuseumW && !inHomeW && ENV.rain > 0.02;
         if (rainMesh.visible) {
           for (let i = 0; i < RN; i++) {
             const x =
@@ -27387,7 +30031,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           rGeo.attributes.position.needsUpdate = true;
         }
         // snow particles (4 GPU-animated depth layers, wind swirls, player/bird wakes & lighting tint)
-        const snowShow = !inMuseumW && ENV.snow > 0.02;
+        const snowShow = !inMuseumW && !inHomeW && ENV.snow > 0.02;
         const windAng = t * 0.085 + Math.sin(t * 0.037) * 0.95;
         const windSpeed = (0.7 + 0.5 * Math.sin(t * 0.14)) * (0.65 + snowDensFrac * 0.95);
         ENV.windX = Math.cos(windAng) * windSpeed;
@@ -27452,7 +30096,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           if (A.riverG && A.fallG) {
             let rvVol = 0,
               wfVol = 0;
-            if (game.started && !inMuseumW && !dreamState.active && greenlandsM(car.x, car.z) > 0.05) {
+            if (game.started && !inMuseumW && !inHomeW && !dreamState.active && greenlandsM(car.x, car.z) > 0.05) {
               const wq = glWaterSample(car.x, car.z);
               if (wq.edge < 95) rvVol = smooth(95, 4, wq.edge) * 0.036;
               let minWfD = 1e9;
@@ -27466,22 +30110,12 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
             A.fallG.gain.setTargetAtTime(wfVol, A.ctx.currentTime, 0.35);
           }
         }
-        if (typeof gpsTarget !== "undefined" && gpsTarget && gpsBeacon.visible) {
-          gpsBeacon.rotation.y = t * 1.4;
-          const dx = gpsTarget.x - car.x,
-            dz = gpsTarget.z - car.z,
-            dist = Math.hypot(dx, dz);
-          if ($("gpsDist")) $("gpsDist").textContent = `${Math.round(dist)}m away`;
-          const Fh = -Math.sin(car.heading),
-            Fz = -Math.cos(car.heading),
-            Rh = Math.cos(car.heading),
-            Rz = -Math.sin(car.heading);
-          const relAng = Math.atan2(dx * Rh + dz * Rz, dx * Fh + dz * Fz);
-          if ($("gpsArrow")) $("gpsArrow").style.transform = `rotate(${(relAng * 180) / Math.PI}deg)`;
-          if (dist < 28 && !gpsTarget.arrived) {
-            gpsTarget.arrived = true;
-            toast(`🧭 Arrived at ${gpsTarget.name}!`);
-            clearGpsTarget();
+        if (typeof updateGpsNavigation === "function") updateGpsNavigation(dt);
+        if (typeof updateHome === "function") updateHome(dt);
+        if ($("atlasModal")?.classList.contains("show") && typeof atlasState !== "undefined" && !atlasState.dragging) {
+          if ((game._atlasLiveT = (game._atlasLiveT || 0) + dt) > 0.35) {
+            game._atlasLiveT = 0;
+            if (typeof renderAtlas === "function") renderAtlas();
           }
         }
         dynMusic.speed = damp(dynMusic.speed, clamp(Math.abs(car.v) / 48, 0, 1), 2, dt);
@@ -27506,7 +30140,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         updateWorldEvents(dt);
 
         // region titles (debounced so borders don't flicker)
-        if (!dreamState.active && !(typeof museumState !== "undefined" && museumState.active) && game.started && (regT += dt) > 0.4) {
+        if (!dreamState.active && !inMuseumW && !inHomeW && game.started && (regT += dt) > 0.4) {
           regT = 0;
           const r = regionAt(car.x, car.z);
           dynMusic.biome = r.b || "town";
@@ -27528,7 +30162,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           game.lapT += dt;
           const moved = Math.abs(car.v) * dt;
           progress.stats.dist += moved;
-          if (!dreamState.active && !(typeof museumState !== "undefined" && museumState.active)) updateForestMemory(dt, moved);
+          if (!dreamState.active && !inMuseumW && !inHomeW) updateForestMemory(dt, moved);
           if (ENV.snow > 0.35) {
             progress.stats.snowDist += moved;
             if (glider.on) progress.stats.snowFlyDist = (progress.stats.snowFlyDist || 0) + moved;
@@ -27664,6 +30298,8 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           updateDreamRealm(dt);
         } else if (typeof museumState !== "undefined" && museumState.active) {
           updateMuseum(dt);
+        } else if (typeof homeState !== "undefined" && homeState.active) {
+          // indoor animations are driven cleanly by updateHome(dt)
         } else {
           updateTraffic(dt);
           updatePeople(dt);
@@ -27698,14 +30334,16 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         }
         if (game.photo) {
           game.photo = false;
-          const snapTitle = typeof museumState !== "undefined" && museumState.active
-            ? "Grand Collection Museum View"
-            : glider.on
-              ? (glider.kind === "eagle" ? `Soaring as ${activeBirdDef().name}` : glider.kind === "kite" ? `Soaring ${activeKiteDef().name}` : `Flying ${activeAircraftDef().name}`)
-              : ENV.snow > 0.35
-                ? "Winter Paper World"
-                : `Roadside · ${regionAt(car.x, car.z).n || "Paper World"}`;
-          const snapCat = typeof museumState !== "undefined" && museumState.active ? "Museum" : glider.on ? "Flight" : ENV.snow > 0.35 ? "Snow" : "Custom";
+          const snapTitle = typeof homeState !== "undefined" && homeState.active
+            ? "My Home Estate View"
+            : typeof museumState !== "undefined" && museumState.active
+              ? "Grand Collection Museum View"
+              : glider.on
+                ? (glider.kind === "eagle" ? `Soaring as ${activeBirdDef().name}` : glider.kind === "kite" ? `Soaring ${activeKiteDef().name}` : `Flying ${activeAircraftDef().name}`)
+                : ENV.snow > 0.35
+                  ? "Winter Paper World"
+                  : `Roadside · ${regionAt(car.x, car.z).n || "Paper World"}`;
+          const snapCat = typeof homeState !== "undefined" && homeState.active ? "Home" : typeof museumState !== "undefined" && museumState.active ? "Museum" : glider.on ? "Flight" : ENV.snow > 0.35 ? "Snow" : "Custom";
           commitAlbumSnapshot(snapTitle, snapCat, false);
           canvas.toBlob((b) => {
             if (!b) return;
@@ -27740,6 +30378,10 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       }
       loadProgress();
       updateChunks(99);
+      if (typeof buildHomeExterior === "function") buildHomeExterior();
+      if (progress.gpsDest && typeof setGpsTarget === "function") {
+        setGpsTarget(progress.gpsDest.x, progress.gpsDest.z, progress.gpsDest.name, progress.gpsDest.col, progress.gpsDest.id, { silent: true });
+      }
       {
         // Guarantee a Paper Home Cottage & the Grand Collection Museum Pavilion near spawn
         let cotPlaced = false;
@@ -27872,6 +30514,18 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         setGpsTarget,
         clearGpsTarget,
         toggleAtlas,
+        HOME_POS,
+        homeState,
+        enterHome,
+        exitHome,
+        openHomeModal,
+        goToHomeRoom,
+        get gpsRoute() {
+          return gpsRoute;
+        },
+        computeGpsRoute,
+        atlasState,
+        setAtlasPreset,
         get notes() {
           return notes;
         },
