@@ -3036,22 +3036,30 @@
           key = (i) =>
             `${Math.round(pos.getX(i) * 1e3)},${Math.round(pos.getY(i) * 1e3)},${Math.round(pos.getZ(i) * 1e3)}`;
         for (let i = 0; i < n; i++) {
+          const px = pos.getX(i), py = pos.getY(i), pz = pos.getZ(i);
+          if (!Number.isFinite(px) || !Number.isFinite(py) || !Number.isFinite(pz)) continue;
           const k = key(i);
           let v = map.get(k);
           if (!v) {
             v = V3();
             map.set(k, v);
           }
-          v.x += nor.getX(i);
-          v.y += nor.getY(i);
-          v.z += nor.getZ(i);
+          const nx = nor.getX(i), ny = nor.getY(i), nz = nor.getZ(i);
+          if (Number.isFinite(nx) && Number.isFinite(ny) && Number.isFinite(nz)) {
+            v.x += nx;
+            v.y += ny;
+            v.z += nz;
+          }
         }
         const arr = new Float32Array(n * 3);
         for (let i = 0; i < n; i++) {
-          const v = map.get(key(i)).clone().normalize();
-          arr[i * 3] = v.x;
-          arr[i * 3 + 1] = v.y;
-          arr[i * 3 + 2] = v.z;
+          const entry = map.get(key(i));
+          const v = entry ? entry.clone() : V3(0, 1, 0);
+          if (v.lengthSq() > 1e-10) v.normalize();
+          else v.set(0, 1, 0);
+          arr[i * 3] = Number.isFinite(v.x) ? v.x : 0;
+          arr[i * 3 + 1] = Number.isFinite(v.y) ? v.y : 1;
+          arr[i * 3 + 2] = Number.isFinite(v.z) ? v.z : 0;
         }
         geo.setAttribute("onormal", new THREE.BufferAttribute(arr, 3));
         return geo;
@@ -11906,9 +11914,36 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         return geo;
       }
       function makePolyFoldGeo(tris) {
+        let flat = tris;
+        if (Array.isArray(tris) && tris.length && Array.isArray(tris[0])) {
+          flat = [];
+          if (Array.isArray(tris[0][0])) {
+            for (const poly of tris) {
+              for (let i = 1; i + 1 < poly.length; i++) {
+                flat.push(
+                  poly[0][0], poly[0][1], poly[0][2],
+                  poly[i][0], poly[i][1], poly[i][2],
+                  poly[i + 1][0], poly[i + 1][1], poly[i + 1][2],
+                );
+              }
+            }
+          } else {
+            for (let i = 1; i + 1 < tris.length; i++) {
+              flat.push(
+                tris[0][0], tris[0][1], tris[0][2],
+                tris[i][0], tris[i][1], tris[i][2],
+                tris[i + 1][0], tris[i + 1][1], tris[i + 1][2],
+              );
+            }
+          }
+        }
+        const clean = Array.isArray(flat)
+          ? flat.map((v) => (Number.isFinite(v) ? v : 0))
+          : [];
         const g = new THREE.BufferGeometry();
-        g.setAttribute("position", new THREE.Float32BufferAttribute(tris, 3));
+        g.setAttribute("position", new THREE.Float32BufferAttribute(clean, 3));
         g.computeVertexNormals();
+        g.computeBoundingSphere();
         return g;
       }
 
@@ -14087,8 +14122,8 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           spars.push(m);
           return m;
         };
-        const mkTailRibbon = (x, y, z, cols, len = 0.9, segCount = 5) => {
-          let parent = grp;
+        const mkTailRibbon = (x, y, z, cols, len = 0.9, segCount = 5, rootParent = grp) => {
+          let parent = rootParent || grp;
           for (let i = 0; i < segCount; i++) {
             const g = new THREE.Group();
             g.position.set(i === 0 ? x : 0, i === 0 ? y : 0, i === 0 ? z : len);
