@@ -2370,6 +2370,146 @@
         background: repeating-linear-gradient(-45deg, #f3efe4, #f3efe4 8px, #ece6d7 8px, #ece6d7 16px);
         opacity: 0.76;
       }
+      #minimap {
+        cursor: pointer;
+      }
+      #gpsHud {
+        position: fixed;
+        right: 22px;
+        bottom: 186px;
+        z-index: 4;
+        display: none;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 11px;
+        max-width: 260px;
+        background: rgba(251, 248, 239, 0.96);
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        box-shadow: 2.5px 2.5px 0 var(--ink);
+        pointer-events: auto;
+      }
+      body.gps-on:not(.hidehud):not(.studio):not(.in-museum) #gpsHud {
+        display: flex;
+      }
+      body.touch #gpsHud {
+        right: auto;
+        left: 22px;
+        bottom: 156px;
+      }
+      #gpsArrow {
+        width: 24px;
+        height: 24px;
+        border: 1.5px solid var(--ink);
+        border-radius: 50%;
+        background: #eaf7f4;
+        display: grid;
+        place-items: center;
+        flex: none;
+        font: 700 13px/1 "DM Sans", sans-serif;
+        color: var(--teal);
+      }
+      #gpsMeta {
+        min-width: 0;
+        flex: 1;
+      }
+      #gpsName {
+        font: 700 11px/1.2 "DM Sans", sans-serif;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #gpsDist {
+        font: 700 9px/1.2 "DM Sans", sans-serif;
+        letter-spacing: 0.1em;
+        color: var(--teal);
+        text-transform: uppercase;
+      }
+      #atlasModal {
+        max-width: 980px;
+        width: min(980px, 95vw);
+      }
+      #atlasLayout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(240px, 1fr);
+        gap: 14px;
+        align-items: stretch;
+      }
+      @media (max-width: 780px) {
+        #atlasLayout {
+          grid-template-columns: 1fr;
+        }
+      }
+      .atlas-map-wrap {
+        position: relative;
+        border: 1.5px solid var(--ink);
+        border-radius: 4px;
+        background: #efe6cf;
+        overflow: hidden;
+        box-shadow: inset 0 0 24px rgba(107, 74, 47, 0.14);
+      }
+      #atlasCanvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        cursor: crosshair;
+      }
+      .atlas-side {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 0;
+      }
+      .atlas-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 330px;
+        overflow-y: auto;
+        padding-right: 3px;
+      }
+      .atlas-item {
+        text-align: left;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 9px;
+        background: #fbf8ef;
+        border: 1.5px solid var(--ink);
+        border-radius: 3px;
+        cursor: pointer;
+        transition: transform 0.08s ease, background 0.12s ease;
+      }
+      .atlas-item:hover {
+        transform: translate(-1px, -1px);
+        background: #fffdf7;
+      }
+      .atlas-item.sel {
+        background: #eaf7f4;
+        border-color: var(--teal);
+        box-shadow: 2px 2px 0 var(--teal);
+      }
+      .atlas-item.found .atlas-st {
+        color: var(--teal);
+      }
+      .atlas-st {
+        font: 700 8.5px/1 "DM Sans", sans-serif;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #8a7e68;
+        flex: none;
+      }
+      .atlas-detail {
+        padding: 9px 10px;
+        background: #f6f0df;
+        border: 1.5px solid var(--ink);
+        border-radius: 3px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
     </style>
   </head>
   <body class="hidehud">
@@ -2448,6 +2588,7 @@
             <button class="btn pe" id="hangarBtn"><span class="ui-ico">✈</span><span>Collections</span></button>
             <button class="btn pe" id="summonBtn"><span class="ui-ico">◉</span><span>Summon</span></button>
             <button class="btn pe" id="museumBtn"><span class="ui-ico">🏛</span><span>Museum</span></button>
+            <button class="btn pe" id="atlasBtn" title="Open Paper World Atlas & GPS (Z)"><span class="ui-ico">🗺</span><span>Atlas</span></button>
           </div>
           <div class="nav-sep" aria-hidden="true"></div>
           <div class="nav-group" aria-label="Settings and actions">
@@ -2651,8 +2792,8 @@
               <td>Radio on/off · next song · band</td>
             </tr>
             <tr>
-              <td>P · H · M</td>
-              <td>Photo · studio (hide UI) · minimap</td>
+              <td>P · H · M · Z</td>
+              <td>Photo · studio (hide UI) · minimap · World Atlas &amp; GPS</td>
             </tr>
             <tr>
               <td>Drag</td>
@@ -2741,6 +2882,41 @@
         <div id="inspBody" class="pw-scroll"></div>
       </div>
 
+      <div id="atlasModal" class="card pw-modal pe" role="dialog" aria-label="Paper World Atlas and GPS">
+        <div class="mhead">
+          <div>
+            <div class="tiny" style="color: var(--teal)">Cartographer's Desk · Enchanted Greenlands &amp; World GPS</div>
+            <h3>Paper World Atlas</h3>
+          </div>
+          <div class="pw-tabs">
+            <button class="btn on" id="atlasModeGreenBtn" type="button">Enchanted Greenlands</button>
+            <button class="btn" id="atlasModeWorldBtn" type="button">Full Paper World</button>
+            <button class="btn" id="atlasClearGpsBtn" type="button">Clear GPS</button>
+            <button class="btn" id="atlasClose">Close ✕</button>
+          </div>
+        </div>
+        <div id="atlasSummary" class="tiny pw-summary-bar">Click any landmark on the map or list to set your GPS route.</div>
+        <div class="pw-scroll">
+          <div id="atlasLayout">
+            <div class="atlas-map-wrap">
+              <canvas id="atlasCanvas" width="760" height="520"></canvas>
+            </div>
+            <div class="atlas-side">
+              <div class="tiny" style="color: var(--red)" id="atlasListHead">Greenlands Landmarks (0/10 Discovered)</div>
+              <div class="atlas-list" id="atlasList"></div>
+              <div class="atlas-detail" id="atlasDetail">
+                <div style="font:700 12px/1.2 'DM Sans',sans-serif" id="atlasSelName">The Grand Waterfall</div>
+                <div style="font:500 11px/1.35 'DM Sans',sans-serif;color:#4a455a" id="atlasSelDesc">Select any landmark to inspect and route GPS.</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px">
+                  <button class="btn btn-sm on" id="atlasSetGpsBtn" type="button">🧭 Set GPS Route</button>
+                  <button class="btn btn-sm" id="atlasSnapWorldBtn" type="button">⊕ View Greenlands</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div id="museumHudBar" class="card hud pe" aria-label="Grand Museum Navigation">
         <span class="tiny" id="museumWingTag" style="color:var(--teal)">🏛 Grand Collection Museum</span>
         <button class="btn btn-sm" type="button" id="musArrBtn" title="Change Pedestal Arrangement">Layout: Classic</button>
@@ -2756,7 +2932,15 @@
         <button class="btn btn-sm on" type="button" id="musExitBtn">Exit ⎋</button>
       </div>
 
-      <canvas id="minimap" class="hud" width="300" height="300"></canvas>
+      <div id="gpsHud" class="card hud pe" aria-label="Active GPS Waypoint">
+        <div id="gpsArrow"><span id="gpsArrowGly">▲</span></div>
+        <div id="gpsMeta">
+          <div id="gpsName">Destination</div>
+          <div id="gpsDist">0m away</div>
+        </div>
+        <button class="btn btn-sm" id="gpsClearBtn" type="button" title="Clear GPS">✕</button>
+      </div>
+      <canvas id="minimap" class="hud pe" width="300" height="300" title="Click to open World Atlas & GPS (Z)"></canvas>
       <div id="medoBadge" aria-label="Build with Medo"><img src="icons/icon-192.png" alt="" /><span>Build with Medo</span></div>
       <div id="loading">folding the world…</div>
       <div id="hint" class="card"></div>
@@ -2770,6 +2954,7 @@
           <button class="tb" id="tHangar">✈<br>COLLECT</button>
           <button class="tb gold" id="tSummon">◉<br>SUMMON</button>
           <button class="tb" id="tMuseum">🏛<br>MUSEUM</button>
+          <button class="tb" id="tAtlas">🗺<br>ATLAS</button>
           <button class="tb" id="tPhoto">📸<br>ALBUM</button>
         </div>
         <div id="tbtns">
@@ -3269,11 +3454,467 @@
         smooth(0.4, 0.6, sn(x * 0.000667 + 90.3, z * 0.000667 - 40.7)) *
         (1 - mountainM(x, z)) *
         (1 - townM(x, z));
+      /* =========================================================
+         THE ENCHANTED GREENLANDS — Region Data, Rivers, Bridges, Roads & Terrain
+         Strictly bounded by (GL_CX, GL_CZ, GL_R); 0 effect outside GL_R.
+         ========================================================= */
+      const GL_CX = 1680,
+        GL_CZ = -4720,
+        GL_R = 1120,
+        GL_INNER = 840;
+      const GL_RIVER_Y = 2.4;
+      function greenlandsM(x, z) {
+        const dx = x - GL_CX,
+          dz = z - GL_CZ;
+        if (dx * dx + dz * dz >= GL_R * GL_R) return 0;
+        const d = Math.hypot(dx, dz);
+        if (d <= GL_INNER) return 1;
+        const t = (d - GL_INNER) / (GL_R - GL_INNER);
+        return 1 - t * t * (3 - 2 * t);
+      }
+
+      const GL_LANDMARKS = [
+        {
+          id: "grand_waterfall",
+          name: "The Grand Waterfall",
+          jp: "大滝の聖域",
+          sub: "Twin emerald cascades, rainbow mist & a hidden coin grotto",
+          x: 2055,
+          z: -5210,
+          r: 72,
+          icon: "🌊",
+          cat: "Waterfall",
+          col: "#29a8df",
+          gold: 6,
+          xp: 60,
+          desc: "A towering multi-tier cascade plunging down Emerald Mountain into a sparkling turquoise basin. Look beside the eastern spray veil for a hidden grotto!",
+        },
+        {
+          id: "rainbow_lookout",
+          name: "The Rainbow Lookout",
+          jp: "虹見の丘",
+          sub: "Gazebo ridge framing the Grand Waterfall & prism arch",
+          x: 1930,
+          z: -5135,
+          r: 36,
+          icon: "🌈",
+          cat: "Viewpoint",
+          col: "#ff8c42",
+          gold: 5,
+          xp: 45,
+          desc: "An elevated timber gazebo with a brass telescope overlooking the Grand Waterfall and its shimmering sunlight rainbow.",
+        },
+        {
+          id: "windmill_hill",
+          name: "Windmill Hill",
+          jp: "風車の丘",
+          sub: "Three painted countryside windmills turning in the breeze",
+          x: 1480,
+          z: -4960,
+          r: 56,
+          icon: "🌾",
+          cat: "Landmark",
+          col: "#e0662f",
+          gold: 5,
+          xp: 45,
+          desc: "Breezy green crest crowned by stone, plaster, and timber windmills whose sails speed up with the wind.",
+        },
+        {
+          id: "old_stone_bridge",
+          name: "The Old Stone Bridge",
+          jp: "古石の橋",
+          sub: "Arched cobblestone span over the Emerald River",
+          x: 1580,
+          z: -4795,
+          r: 38,
+          icon: "🌉",
+          cat: "Bridge",
+          col: "#9c93aa",
+          gold: 5,
+          xp: 40,
+          desc: "A lantern-lit arched stone bridge carrying the countryside lane high above swirling turquoise currents.",
+        },
+        {
+          id: "riverside_village",
+          name: "The Riverside Village",
+          jp: "川辺の村",
+          sub: "Gabled cottages, flower stalls, fountain square & friendly villagers",
+          x: 1750,
+          z: -4755,
+          r: 68,
+          icon: "🏡",
+          cat: "Village",
+          col: "#d6452f",
+          gold: 6,
+          xp: 50,
+          desc: "A warm countryside hamlet beside the river bend. Press E near villagers or farmers for local tales and gifts.",
+        },
+        {
+          id: "hidden_pond",
+          name: "The Hidden Pond",
+          jp: "秘密の池",
+          sub: "Willows, lily pads, hidden forest cascade & twilight fireflies",
+          x: 2155,
+          z: -4880,
+          r: 58,
+          icon: "🪷",
+          cat: "Pond",
+          col: "#1f9a8a",
+          gold: 5,
+          xp: 45,
+          desc: "A tranquil forest basin fed by a woodland cascade, ringed with weeping willows, lotus pads, and evening fireflies.",
+        },
+        {
+          id: "golden_harvest_valley",
+          name: "Golden Harvest Valley",
+          jp: "黄金の収穫谷",
+          sub: "Swaying wheat, corn, sunflowers, red barn & irrigation streams",
+          x: 1320,
+          z: -4580,
+          r: 82,
+          icon: "🌻",
+          cat: "Farms",
+          col: "#f2c230",
+          gold: 6,
+          xp: 50,
+          desc: "Sun-warmed fields of wind-swept golden wheat, tall corn, sun-turning sunflowers, pumpkin patches, and timber barns.",
+        },
+        {
+          id: "orchard_gardens",
+          name: "The Orchard Gardens",
+          jp: "果樹園の庭",
+          sub: "Apple & citrus groves, vegetable rows & wooden bridge",
+          x: 1680,
+          z: -4325,
+          r: 66,
+          icon: "🍎",
+          cat: "Orchard",
+          col: "#7cc242",
+          gold: 5,
+          xp: 45,
+          desc: "Rows of fruit-laden apple and citrus trees, wooden harvest ladders, woven baskets, and tended kitchen gardens.",
+        },
+        {
+          id: "flower_meadows",
+          name: "The Flower Meadows",
+          jp: "花咲く草原",
+          sub: "Wildflower carpets, meadow waterfall & paper footbridge",
+          x: 2110,
+          z: -4560,
+          r: 72,
+          icon: "🌸",
+          cat: "Meadow",
+          col: "#e0418f",
+          gold: 5,
+          xp: 45,
+          desc: "Rolling emerald slopes painted with drifting poppies, lavender, daisies, butterflies, and a sunlit meadow cascade.",
+        },
+        {
+          id: "forgotten_farm",
+          name: "The Forgotten Farm",
+          jp: "忘れられた農場",
+          sub: "Ivy-draped old barn, crooked fences & a buried gold stash",
+          x: 1265,
+          z: -4245,
+          r: 50,
+          icon: "🏚",
+          cat: "Secret",
+          col: "#a8835a",
+          gold: 8,
+          xp: 60,
+          desc: "A quiet, overgrown corner where climbing ivy wraps a leaning barn and a forgotten gold stash rests by the old well.",
+        },
+      ];
+
+      /* Connected rivers & streams [x, z, waterY, halfWidth] */
+      const GL_RIVERS = [
+        {
+          id: "main",
+          pts: [
+            [2050, -5185, 14.2, 16],
+            [2005, -5125, 14.0, 11],
+            [1955, -5060, 7.6, 11],
+            [1890, -4975, 7.4, 11],
+            [1830, -4900, 2.6, 12],
+            [1765, -4855, 2.45, 13],
+            [1665, -4835, 2.42, 14],
+            [1580, -4795, 2.4, 14],
+            [1505, -4720, 2.4, 14],
+            [1495, -4590, 2.38, 13],
+            [1515, -4470, 2.35, 13],
+            [1485, -4330, 2.2, 14],
+            [1440, -4170, 1.4, 16],
+            [1410, -4000, -0.8, 19],
+            [1390, -3840, -2.6, 22],
+          ],
+        },
+        {
+          id: "brook_pond",
+          pts: [
+            [2205, -4945, 4.3, 8],
+            [2160, -4880, 4.2, 12],
+            [2070, -4820, 4.0, 8],
+            [1965, -4795, 3.3, 8],
+            [1860, -4835, 2.5, 9],
+            [1795, -4865, 2.45, 9],
+          ],
+        },
+        {
+          id: "brook_meadow",
+          pts: [
+            [2210, -4625, 5.2, 8],
+            [2130, -4595, 4.4, 8.5],
+            [2030, -4565, 3.3, 8.5],
+            [1930, -4540, 2.6, 9],
+            [1810, -4490, 2.48, 9],
+            [1660, -4465, 2.42, 10],
+            [1560, -4470, 2.38, 10],
+            [1515, -4470, 2.35, 11],
+          ],
+        },
+      ];
+      const GL_PONDS = [
+        { id: "plunge_pool", x: 2058, z: -5222, rx: 46, rz: 40, wy: 14.2, bed: 11.2 },
+        { id: "mid_pool", x: 1938, z: -5042, rx: 24, rz: 20, wy: 7.5, bed: 5.2 },
+        { id: "hidden_pond", x: 2158, z: -4882, rx: 44, rz: 38, wy: 4.2, bed: 1.4 },
+      ];
+      const GL_WATERFALLS = [
+        { id: "grand_fall", x1: 2060, z1: -5302, h1: 54, x2: 2058, z2: -5246, h2: 14.2, w: 28, tiers: 2, midZ: -5274, midH: 31, grand: true },
+        { id: "mid_cascade", x1: 1990, z1: -5106, h1: 14.0, x2: 1958, z2: -5064, h2: 7.5, w: 15, tiers: 1 },
+        { id: "village_cascade", x1: 1875, z1: -4955, h1: 7.4, x2: 1835, z2: -4906, h2: 2.5, w: 16, tiers: 1 },
+        { id: "pond_cascade", x1: 2224, z1: -4964, h1: 17.5, x2: 2188, z2: -4912, h2: 4.2, w: 11, tiers: 1 },
+        { id: "meadow_cascade", x1: 2248, z1: -4646, h1: 16.5, x2: 2212, z2: -4624, h2: 5.2, w: 10, tiers: 1 },
+      ];
+
+      /* Drivable bridges over carved rivers */
+      const GL_BRIDGES = [
+        { id: "old_stone_bridge", kind: "stone", x: 1580, z: -4795, ux: 0.996, uz: -0.09, halfLen: 29, halfW: 7.2, deckY: 7.6 },
+        { id: "orchard_wood_bridge", kind: "wood", x: 1660, z: -4465, ux: 0.0, uz: 1.0, halfLen: 22, halfW: 6.4, deckY: 6.4 },
+        { id: "meadow_paper_bridge", kind: "paper", x: 1930, z: -4540, ux: -0.18, uz: 0.984, halfLen: 19, halfW: 5.8, deckY: 5.9 },
+      ];
+      function glBridgeDeckAt(x, z) {
+        if (Math.abs(x - GL_CX) > GL_R || Math.abs(z - GL_CZ) > GL_R) return -1e9;
+        for (const b of GL_BRIDGES) {
+          const ox = x - b.x,
+            oz = z - b.z;
+          if (ox * ox + oz * oz > (b.halfLen + 6) * (b.halfLen + 6)) continue;
+          const lu = ox * b.ux + oz * b.uz;
+          const lv = -ox * b.uz + oz * b.ux;
+          if (Math.abs(lu) <= b.halfLen && Math.abs(lv) <= b.halfW) {
+            const crown = (1 - Math.pow(lu / b.halfLen, 2)) * (b.kind === "stone" ? 0.55 : 0.35);
+            return b.deckY + crown;
+          }
+        }
+        return -1e9;
+      }
+
+      /* Precompute segment bounding boxes for fast river sampling */
+      const GL_RIV_SEGS = [];
+      for (const rv of GL_RIVERS) {
+        for (let i = 0; i < rv.pts.length - 1; i++) {
+          const a = rv.pts[i],
+            b = rv.pts[i + 1];
+          const dx = b[0] - a[0],
+            dz = b[1] - a[1],
+            l2 = dx * dx + dz * dz;
+          const pad = Math.max(a[3], b[3]) + 28;
+          GL_RIV_SEGS.push({
+            ax: a[0], az: a[1], ay: a[2], aw: a[3],
+            bx: b[0], bz: b[1], by: b[2], bw: b[3],
+            dx, dz, l2: Math.max(1e-4, l2),
+            minX: Math.min(a[0], b[0]) - pad,
+            maxX: Math.max(a[0], b[0]) + pad,
+            minZ: Math.min(a[1], b[1]) - pad,
+            maxZ: Math.max(a[1], b[1]) + pad,
+          });
+        }
+      }
+      const GL_WQ = { d: 1e9, w: 10, wy: -1e9, bed: 0, edge: 99 };
+      function glWaterSample(x, z) {
+        GL_WQ.d = 1e9;
+        GL_WQ.wy = -1e9;
+        GL_WQ.edge = 99;
+        if (Math.abs(x - GL_CX) > GL_R + 40 || Math.abs(z - GL_CZ) > GL_R + 40) return GL_WQ;
+        for (let i = 0; i < GL_RIV_SEGS.length; i++) {
+          const s = GL_RIV_SEGS[i];
+          if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) continue;
+          const t = clamp(((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.l2, 0, 1);
+          const px = s.ax + s.dx * t,
+            pz = s.az + s.dz * t;
+          const d = Math.hypot(x - px, z - pz);
+          const w = s.aw + (s.bw - s.aw) * t;
+          const edge = d - w;
+          if (edge < GL_WQ.edge) {
+            GL_WQ.edge = edge;
+            GL_WQ.d = d;
+            GL_WQ.w = w;
+            GL_WQ.wy = s.ay + (s.by - s.ay) * t;
+            GL_WQ.bed = GL_WQ.wy - 2.35;
+          }
+        }
+        for (let i = 0; i < GL_PONDS.length; i++) {
+          const p = GL_PONDS[i];
+          const nx = (x - p.x) / p.rx,
+            nz = (z - p.z) / p.rz;
+          const r = Math.hypot(nx, nz);
+          const edge = (r - 1) * Math.min(p.rx, p.rz);
+          if (edge < GL_WQ.edge) {
+            GL_WQ.edge = edge;
+            GL_WQ.d = r * Math.min(p.rx, p.rz);
+            GL_WQ.w = Math.min(p.rx, p.rz);
+            GL_WQ.wy = p.wy;
+            GL_WQ.bed = p.bed;
+          }
+        }
+        return GL_WQ;
+      }
+
+      /* Curved countryside road network connecting FAM[1] i=-10 into all 10 landmarks */
+      const GL_ROADS = [
+        {
+          id: "main_east",
+          style: "stone",
+          pts: [
+            [700, -4725.5], [790, -4740], [900, -4773], [1040, -4795], [1200, -4806],
+            [1340, -4808], [1480, -4804], [1545, -4798], [1615, -4792], [1685, -4772],
+            [1755, -4755], [1845, -4735], [1935, -4725], [2025, -4755], [2095, -4825],
+            [2115, -4885],
+          ],
+        },
+        {
+          id: "north_waterfall",
+          style: "stone",
+          pts: [
+            [1340, -4808], [1395, -4885], [1465, -4935], [1545, -4985], [1655, -5035],
+            [1785, -5080], [1915, -5120], [1995, -5155], [2038, -5175], [2072, -5120],
+            [2085, -5025], [2075, -4920], [2065, -4835], [2050, -4770],
+          ],
+        },
+        {
+          id: "south_farms",
+          style: "dirt",
+          pts: [
+            [1340, -4808], [1335, -4700], [1325, -4590], [1320, -4470], [1300, -4350],
+            [1272, -4255],
+          ],
+        },
+        {
+          id: "orchard_meadow_loop",
+          style: "dirt",
+          pts: [
+            [1325, -4590], [1415, -4565], [1515, -4535], [1610, -4505], [1660, -4488],
+            [1660, -4442], [1675, -4380], [1695, -4315], [1780, -4340], [1865, -4420],
+            [1922, -4510], [1938, -4570], [2015, -4585], [2105, -4568], [2155, -4635],
+            [2125, -4720], [2080, -4785],
+          ],
+        },
+      ];
+      const GL_ROAD_SEGS = [];
+      for (const rd of GL_ROADS) {
+        let acc = 0;
+        for (let i = 0; i < rd.pts.length - 1; i++) {
+          const a = rd.pts[i],
+            b = rd.pts[i + 1];
+          const dx = b[0] - a[0],
+            dz = b[1] - a[1],
+            len = Math.max(1e-4, Math.hypot(dx, dz));
+          const pad = HALF + 52;
+          GL_ROAD_SEGS.push({
+            ax: a[0], az: a[1], bx: b[0], bz: b[1],
+            dx, dz, len, l2: len * len,
+            tx: dx / len, tz: dz / len,
+            style: rd.style, t0: acc,
+            minX: Math.min(a[0], b[0]) - pad, maxX: Math.max(a[0], b[0]) + pad,
+            minZ: Math.min(a[1], b[1]) - pad, maxZ: Math.max(a[1], b[1]) + pad,
+          });
+          acc += len;
+        }
+      }
+      const GL_RQ = { d: 1e9, tx: 1, tz: 0, style: "stone", bridge: false };
+      function glRoadSample(x, z) {
+        GL_RQ.d = 1e9;
+        GL_RQ.bridge = false;
+        if (Math.abs(x - GL_CX) > GL_R + 30 || Math.abs(z - GL_CZ) > GL_R + 30) return GL_RQ;
+        for (let i = 0; i < GL_ROAD_SEGS.length; i++) {
+          const s = GL_ROAD_SEGS[i];
+          if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) continue;
+          const t = clamp(((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.l2, 0, 1);
+          const px = s.ax + s.dx * t,
+            pz = s.az + s.dz * t;
+          const d = Math.hypot(x - px, z - pz);
+          if (d < GL_RQ.d) {
+            GL_RQ.d = d;
+            GL_RQ.tx = s.tx;
+            GL_RQ.tz = s.tz;
+            GL_RQ.style = s.style;
+          }
+        }
+        return GL_RQ;
+      }
+
+      /* Greenlands smooth countryside elevation before river carving */
+      function glPlainH(x, z) {
+        let h =
+          7.2 +
+          5.2 * fbm(x * 0.0014 + 4.2, z * 0.0014 - 2.9, 3) +
+          2.2 * sn(x * 0.0042 + 11.7, z * 0.0042 + 6.4);
+        // Windmill Hill rise
+        const dWm = Math.hypot(x - 1480, z + 4960);
+        h += 13.5 * Math.exp(-(dWm * dWm) / (95 * 95));
+        // Rainbow Lookout scenic ridge
+        const dRl = Math.hypot(x - 1930, z + 5135);
+        h += 17.5 * Math.exp(-(dRl * dRl) / (90 * 90));
+        // Flower Meadows gentle rolling swells
+        const dFm = Math.hypot(x - 2110, z + 4560);
+        h += 6.5 * Math.exp(-(dFm * dFm) / (135 * 135));
+        // Golden Harvest Valley flatten slightly for crops & barns
+        const dHv = Math.hypot(x - 1320, z + 4580);
+        const fHv = Math.exp(-(dHv * dHv) / (155 * 155));
+        h = h * (1 - fHv * 0.65) + 7.8 * (fHv * 0.65);
+        // Riverside Village terrace level
+        const dRv = Math.hypot(x - 1750, z + 4755);
+        const fRv = Math.exp(-(dRv * dRv) / (78 * 78));
+        h = h * (1 - fRv * 0.85) + 7.4 * (fRv * 0.85);
+        // Orchard terrace level
+        const dOr = Math.hypot(x - 1680, z + 4325);
+        const fOr = Math.exp(-(dOr * dOr) / (74 * 74));
+        h = h * (1 - fOr * 0.72) + 8.4 * (fOr * 0.72);
+        // Grand Waterfall Emerald Mountain backdrop (north/east of plunge pool)
+        const dMt = Math.hypot((x - 2075) * 0.85, z + 5365);
+        const mtPeak = Math.max(0, 1 - dMt / 230);
+        h += mtPeak * mtPeak * (58 + 18 * ridged(x * 0.005, z * 0.005, 3));
+        // Secondary woodland ridge behind Hidden Pond cascade
+        const dPh = Math.hypot(x - 2265, z + 4990);
+        const phPeak = Math.max(0, 1 - dPh / 115);
+        h += phPeak * phPeak * 22;
+        // Secondary hill behind Meadow Waterfall
+        const dMh = Math.hypot(x - 2285, z + 4655);
+        const mhPeak = Math.max(0, 1 - dMh / 95);
+        h += mhPeak * mhPeak * 18;
+        // Bridge road approach ramps so road joins bridge deck smoothly
+        for (const b of GL_BRIDGES) {
+          const ox = x - b.x, oz = z - b.z;
+          const lu = Math.abs(ox * b.ux + oz * b.uz);
+          const lv = Math.abs(-ox * b.uz + oz * b.ux);
+          if (lu > b.halfLen - 2 && lu < b.halfLen + 26 && lv < b.halfW + 14) {
+            const rampT = smooth(b.halfLen + 26, b.halfLen - 1, lu) * smooth(b.halfW + 14, b.halfW + 2, lv);
+            h = h * (1 - rampT) + b.deckY * rampT;
+          }
+        }
+        return h;
+      }
+
       const baseH = (x, z) =>
         28 * fbm(x * 0.0003, z * 0.0003, 3) +
         6 * sn(x * 0.00167 + 3, z * 0.00167 - 8) +
         5;
-      const roadY = (x, z) => Math.max(baseH(x, z), WATER_Y + 1.8);
+      const roadY = (x, z) => {
+        const orig = Math.max(baseH(x, z), WATER_Y + 1.8);
+        const gl = greenlandsM(x, z);
+        if (gl <= 0) return orig;
+        const gh = Math.max(glPlainH(x, z), GL_RIVER_Y + 2.2);
+        return orig + (gh - orig) * smooth(0.15, 0.72, gl);
+      };
 
       /* road network: a wavy grid of main roads everywhere + extra streets inside towns */
       const FAM = [
@@ -3289,32 +3930,45 @@
         0.1596 * Math.cos(t * 0.0028 + k * 1.73) +
         0.176 * Math.cos(t * 0.00733 + k * 2.9);
       const centerOf = (f, i, t) => i * G1 + f.off + warp(t, i + f.k) * f.amp;
+      const GL_FAM_PROXY = { ax: 0, sec: 0, gl: true };
       const RQ = { d: 1e9, f: null, i: 0 };
       function roadNear(x, z) {
         RQ.d = 1e9;
         RQ.f = null;
-        for (const f of FAM) {
-          const a = f.ax ? z : x,
-            t = f.ax ? x : z,
-            i0 = Math.round((a - f.off) / G1);
-          for (let i = i0 - 1; i <= i0 + 1; i++) {
-            const dw = dwarp(t, i + f.k) * f.amp,
-              d = Math.abs(a - centerOf(f, i, t)) / Math.sqrt(1 + dw * dw);
-            if (d >= RQ.d) continue;
-            if (f.sec) {
-              if (d > 50) continue;
-              const c = centerOf(f, i, t);
-              if (townM(f.ax ? t : c, f.ax ? c : t) < 0.5) continue;
+        const gl = greenlandsM(x, z);
+        if (gl <= 0.48) {
+          for (const f of FAM) {
+            const a = f.ax ? z : x,
+              t = f.ax ? x : z,
+              i0 = Math.round((a - f.off) / G1);
+            for (let i = i0 - 1; i <= i0 + 1; i++) {
+              const dw = dwarp(t, i + f.k) * f.amp,
+                d = Math.abs(a - centerOf(f, i, t)) / Math.sqrt(1 + dw * dw);
+              if (d >= RQ.d) continue;
+              if (f.sec) {
+                if (d > 50) continue;
+                const c = centerOf(f, i, t);
+                if (townM(f.ax ? t : c, f.ax ? c : t) < 0.5) continue;
+              }
+              RQ.d = d;
+              RQ.f = f;
+              RQ.i = i;
             }
-            RQ.d = d;
-            RQ.f = f;
-            RQ.i = i;
+          }
+        }
+        if (gl > 0.08) {
+          const gr = glRoadSample(x, z);
+          if (gr.d < RQ.d) {
+            RQ.d = gr.d;
+            GL_FAM_PROXY.style = gr.style;
+            RQ.f = GL_FAM_PROXY;
+            RQ.i = 0;
           }
         }
         return RQ;
       }
       /* full terrain sample (height + masks) */
-      const HV = { h: 0, b: 0, tw: 0, mm: 0, fo: 0, rd: 0 };
+      const HV = { h: 0, b: 0, tw: 0, mm: 0, fo: 0, rd: 0, gl: 0, gw: 99 };
       function sampleWorld(x, z) {
         const b = baseH(x, z),
           mm = mountainM(x, z),
@@ -3327,12 +3981,46 @@
             (2.4 * sn(x * 0.028, z * 0.028) + 0.9 * sn(x * 0.085, z * 0.085));
         const rh = Math.max(b, WATER_Y + 1.8),
           t = smooth(HALF + SH, HALF + 80, rd);
-        HV.h = rh + (full - rh) * t - (1 - t) * 0.08;
-        HV.b = b;
-        HV.tw = tw;
-        HV.mm = mm;
+        const origH = rh + (full - rh) * t - (1 - t) * 0.08;
+        const gl = greenlandsM(x, z);
+        if (gl <= 0) {
+          HV.h = origH;
+          HV.b = b;
+          HV.tw = tw;
+          HV.mm = mm;
+          HV.rd = rd;
+          HV.fo = forestM(x, z, tw);
+          HV.gl = 0;
+          HV.gw = 99;
+          return HV;
+        }
+        let gh = glPlainH(x, z);
+        const wq = glWaterSample(x, z);
+        // Carve river channels & waterfall plunge pools cleanly while keeping Hidden Waterfall Alcove ledge dry
+        const dGrotto = Math.hypot(x - 2096, z + 5246);
+        const grottoProtect = dGrotto < 13 ? smooth(13, 5, dGrotto) : 0;
+        if (wq.edge < 18 && grottoProtect < 0.85) {
+          const bankT = smooth(18, -3, wq.edge) * (1 - grottoProtect);
+          gh = gh + (wq.bed - gh) * bankT;
+        }
+        if (grottoProtect > 0.05) {
+          gh = Math.max(gh, 14.9 * grottoProtect + gh * (1 - grottoProtect));
+        }
+        // Flatten road surface outside bridge water gaps
+        const onBridge = glBridgeDeckAt(x, z) > -1e8;
+        if (!onBridge && rd < HALF + 70 && wq.edge > 2) {
+          const rt = smooth(HALF + SH, HALF + 70, rd);
+          const ry = Math.max(glPlainH(x, z), GL_RIVER_Y + 2.2);
+          gh = ry + (gh - ry) * rt - (1 - rt) * 0.06;
+        }
+        HV.h = origH + (gh - origH) * gl;
+        HV.b = b + (gh - b) * gl;
+        HV.tw = tw * (1 - gl);
+        HV.mm = mm * (1 - gl);
         HV.rd = rd;
-        HV.fo = forestM(x, z, tw);
+        HV.fo = forestM(x, z, tw) * (1 - gl);
+        HV.gl = gl;
+        HV.gw = wq.edge;
         return HV;
       }
       const heightFn = (x, z) => sampleWorld(x, z).h;
@@ -3369,13 +4057,15 @@
           return dreamGroundAt(x, z);
         }
         let h = heightAt(x, z);
+        const bDeck = glBridgeDeckAt(x, z);
+        if (bDeck > -1e8) h = Math.max(h, bDeck);
         const r = roadNear(x, z);
-        if (r.d < HALF + SH)
+        if (r.d < HALF + SH && (!r.f || !r.f.gl || glWaterSample(x, z).edge > 2))
           h = Math.max(
             h,
             roadY(x, z) +
               (r.d < HALF
-                ? 0.3 + (r.f.ax ? 0.05 : 0) - (r.f.sec ? 0.02 : 0)
+                ? 0.3 + (r.f && r.f.ax ? 0.05 : 0) - (r.f && r.f.sec ? 0.02 : 0)
                 : 0.2),
           );
         return Math.max(h, rampH(x, z), WATER_Y - 0.9);
@@ -3692,6 +4382,206 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       );
       sea.position.y = WATER_Y;
       scene.add(sea);
+
+      /* =========================================================
+         GREENLANDS WATER, WATERFALL, RAINBOW, MIST & CROP SHADERS + ROADS
+         ========================================================= */
+      const GL_WATER_UNIFORMS = {
+        uTime: seaMat.uniforms.uTime,
+        uFog: seaMat.uniforms.uFog,
+        uFogNear: seaMat.uniforms.uFogNear,
+        uFogFar: seaMat.uniforms.uFogFar,
+        uDark: seaMat.uniforms.uDark,
+        uIce: seaMat.uniforms.uIce,
+        uRain: { value: 0 },
+        uGust: { value: 0 },
+        uRainbowVis: { value: 1 },
+        uMistVis: { value: 0.35 },
+        uSkyHor: { value: new THREE.Color("#cbeaf2") },
+      };
+      const glRiverMat = new THREE.ShaderMaterial({
+        uniforms: {
+          ...GL_WATER_UNIFORMS,
+          uDeep: { value: new THREE.Color("#1f98a6") },
+          uShallow: { value: new THREE.Color("#73e4d8") },
+        },
+        vertexShader: `varying vec2 vUv;varying vec3 vW;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+        fragmentShader: `uniform float uTime,uFogNear,uFogFar,uDark,uIce,uRain;uniform vec3 uDeep,uShallow,uFog,uSkyHor;varying vec2 vUv;varying vec3 vW;${NOISE}
+  void main(){
+    float flowSp = 0.85 + uRain * 0.75;
+    vec2 p = vW.xz * 0.055;
+    float edge = 1.0 - smoothstep(0.0, 0.24, min(vUv.x, 1.0 - vUv.x));
+    float ripple = fbm(vec2(vUv.x * 5.5, vUv.y * 1.4 - uTime * flowSp * 0.55));
+    float streak = noise(vec2(vUv.x * 16.0, vUv.y * 4.5 - uTime * flowSp * 1.35));
+    vec3 col = mix(uDeep, uShallow, clamp(ripple * 0.72 + edge * 0.55, 0.0, 1.0));
+    vec3 vdir = normalize(cameraPosition - vW);
+    float fres = pow(1.0 - clamp(abs(vdir.y), 0.0, 1.0), 2.4);
+    col = mix(col, uSkyHor, fres * 0.42 * (1.0 - uDark * 0.65));
+    float foam = smoothstep(0.68, 0.92, streak * 0.65 + edge * 0.58 + uRain * 0.14);
+    col = mix(col, vec3(0.97, 1.0, 1.0), foam * 0.78);
+    float glint = pow(noise(p * 12.0 + vec2(uTime * 0.4, -uTime * 0.9)), 14.0) * 1.15;
+    col += vec3(glint) * (1.0 - uDark * 0.8);
+    if(uIce > 0.04){
+      float iceM = smoothstep(0.28, 0.68, fbm(p * 2.2 + vec2(2.1, 4.3)));
+      vec3 iceC = mix(vec3(0.80, 0.92, 0.99), vec3(0.96, 0.99, 1.0), iceM);
+      col = mix(col, iceC, uIce * 0.72);
+    }
+    col *= 1.0 - uDark * 0.52;
+    col = mix(col, uFog, smoothstep(uFogNear, uFogFar, distance(cameraPosition, vW)));
+    float alpha = mix(0.82, 0.96, clamp(1.0 - edge * 0.4 + foam * 0.5 + uIce * 0.5, 0.0, 1.0));
+    gl_FragColor = vec4(col, alpha);
+  }`,
+        transparent: true,
+        side: THREE.DoubleSide,
+      });
+
+      const glWaterfallMat = new THREE.ShaderMaterial({
+        uniforms: { ...GL_WATER_UNIFORMS },
+        vertexShader: `varying vec2 vUv;varying vec3 vW;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+        fragmentShader: `uniform float uTime,uFogNear,uFogFar,uDark,uRain,uIce;uniform vec3 uFog;varying vec2 vUv;varying vec3 vW;${NOISE}
+  void main(){
+    float sp = 2.0 + uRain * 1.1;
+    vec2 p = vec2(vUv.x * 10.0, vUv.y * 2.2 + uTime * sp);
+    float n1 = noise(p * vec2(1.1, 0.45));
+    float n2 = noise(p * vec2(2.8, 0.95) + vec2(3.7, uTime * 0.7));
+    float streaks = smoothstep(0.36, 0.78, n1 * 0.65 + n2 * 0.35);
+    float topFoam = smoothstep(0.85, 0.99, vUv.y);
+    float baseFoam = smoothstep(0.24, 0.0, vUv.y);
+    vec3 col = mix(vec3(0.25, 0.74, 0.88), vec3(0.96, 0.99, 1.0), clamp(streaks * 0.85 + topFoam * 0.7 + baseFoam * 0.9, 0.0, 1.0));
+    if(uIce > 0.25) col = mix(col, vec3(0.84, 0.95, 1.0), (uIce - 0.25) * 0.55);
+    col *= 1.0 - uDark * 0.48;
+    col = mix(col, uFog, smoothstep(uFogNear, uFogFar, distance(cameraPosition, vW)));
+    float sideFade = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
+    gl_FragColor = vec4(col, clamp(sideFade * (0.86 + baseFoam * 0.14), 0.0, 0.98));
+  }`,
+        transparent: true,
+        side: THREE.DoubleSide,
+      });
+
+      const glRainbowMat = new THREE.ShaderMaterial({
+        uniforms: { ...GL_WATER_UNIFORMS },
+        vertexShader: `varying vec2 vUv;varying vec3 vW;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+        fragmentShader: `uniform float uTime,uFogNear,uFogFar,uRainbowVis;uniform vec3 uFog;varying vec2 vUv;varying vec3 vW;
+  void main(){
+    float t = clamp(vUv.x, 0.0, 1.0);
+    vec3 c0 = vec3(1.00, 0.36, 0.36);
+    vec3 c1 = vec3(1.00, 0.68, 0.22);
+    vec3 c2 = vec3(0.99, 0.90, 0.28);
+    vec3 c3 = vec3(0.35, 0.88, 0.56);
+    vec3 c4 = vec3(0.32, 0.72, 0.98);
+    vec3 c5 = vec3(0.56, 0.45, 0.96);
+    vec3 col = t < 0.2 ? mix(c0,c1,t/0.2) : t < 0.4 ? mix(c1,c2,(t-0.2)/0.2) : t < 0.6 ? mix(c2,c3,(t-0.4)/0.2) : t < 0.8 ? mix(c3,c4,(t-0.6)/0.2) : mix(c4,c5,(t-0.8)/0.2);
+    float bandFade = sin(t * 3.14159265);
+    float arcFade = sin(clamp(vUv.y, 0.0, 1.0) * 3.14159265);
+    float shimmer = 0.88 + 0.12 * sin(uTime * 1.4 + vUv.y * 6.0);
+    float fogT = smoothstep(uFogNear, uFogFar, distance(cameraPosition, vW));
+    float alpha = bandFade * arcFade * shimmer * uRainbowVis * (1.0 - fogT * 0.75) * 0.54;
+    if(alpha < 0.01) discard;
+    gl_FragColor = vec4(col, alpha);
+  }`,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+
+      const glMistMat = new THREE.ShaderMaterial({
+        uniforms: { ...GL_WATER_UNIFORMS },
+        vertexShader: `varying vec2 vUv;varying vec3 vW;void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+        fragmentShader: `uniform float uTime,uFogNear,uFogFar,uDark,uMistVis;uniform vec3 uFog;varying vec2 vUv;varying vec3 vW;${NOISE}
+  void main(){
+    vec2 d = vUv - 0.5;
+    float r = smoothstep(0.5, 0.08, length(d));
+    float w = noise(vUv * 4.5 + vec2(uTime * 0.12, -uTime * 0.18));
+    float fogT = smoothstep(uFogNear, uFogFar, distance(cameraPosition, vW));
+    vec3 col = mix(vec3(0.95, 0.98, 1.0), vec3(0.75, 0.84, 0.96), uDark * 0.7);
+    col = mix(col, uFog, fogT * 0.65);
+    float a = r * (0.45 + w * 0.55) * uMistVis * (1.0 - fogT * 0.6);
+    if(a < 0.01) discard;
+    gl_FragColor = vec4(col, a);
+  }`,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+
+      const glCropMat = toon(0xffffff, { side: THREE.DoubleSide });
+      glCropMat.customProgramCacheKey = () => "pw_gl_crop_v1";
+      glCropMat.onBeforeCompile = (sh) => {
+        sh.uniforms.uTime = grassTime;
+        sh.uniforms.uGust = GL_WATER_UNIFORMS.uGust;
+        sh.uniforms.uSnowAcc = snowAccumUniform;
+        sh.uniforms.uSnowLit = snowLitUniform;
+        sh.uniforms.uSeasonTint = seasonTintUniform;
+        sh.uniforms.uSeasonGlobalMix = seasonMixUniform;
+        sh.vertexShader =
+          "uniform float uTime, uGust;\n" +
+          sh.vertexShader.replace(
+            "#include <begin_vertex>",
+            `#include <begin_vertex>
+            #ifdef USE_INSTANCING
+              float _cph = instanceMatrix[3].x * 0.17 + instanceMatrix[3].z * 0.21;
+            #else
+              float _cph = 0.0;
+            #endif
+            float _hfac = clamp(position.y, 0.0, 2.5);
+            float _sway = sin(uTime * (2.1 + uGust * 1.4) + _cph) * (0.14 + uGust * 0.18);
+            transformed.x += _sway * _hfac;
+            transformed.z += cos(uTime * 1.6 + _cph * 0.8) * 0.08 * _hfac;`,
+          );
+        sh.fragmentShader =
+          "uniform float uSnowAcc, uSeasonGlobalMix;\nuniform vec3 uSnowLit, uSeasonTint;\n" +
+          sh.fragmentShader.replace(
+            "#include <normal_fragment_begin>",
+            `#include <normal_fragment_begin>
+            if(uSeasonGlobalMix > 0.01) diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uSeasonTint, uSeasonGlobalMix * 0.45);
+            if(uSnowAcc > 0.04) diffuseColor.rgb = mix(diffuseColor.rgb, uSnowLit, uSnowAcc * 0.58);`,
+          );
+      };
+
+      const texGlStone = canvasTex(512, 512, (g, W, H) => {
+        const r = mulberry32(71);
+        g.fillStyle = "#ddd4be";
+        g.fillRect(0, 0, W, H);
+        const stones = ["#e5dcc6", "#d6ccb4", "#cfc4ab", "#ebe3cf", "#c7bda4"];
+        for (let y = 0; y < H; y += 36) {
+          let x = -(r() * 40);
+          while (x < W) {
+            const w = 42 + r() * 48;
+            g.fillStyle = stones[Math.floor(r() * stones.length)];
+            g.fillRect(x + 2, y + 2, w - 4, 32);
+            g.strokeStyle = "rgba(85,78,62,.35)";
+            g.lineWidth = 1.6;
+            g.strokeRect(x + 2, y + 2, w - 4, 32);
+            x += w;
+          }
+        }
+        g.fillStyle = "#76b947";
+        g.fillRect(0, 0, 18, H);
+        g.fillRect(W - 18, 0, 18, H);
+        g.fillStyle = "#395232";
+        g.fillRect(18, 0, 4, H);
+        g.fillRect(W - 22, 0, 4, H);
+      });
+      const texGlDirt = canvasTex(512, 512, (g, W, H) => {
+        const r = mulberry32(93);
+        g.fillStyle = "#cfb07e";
+        g.fillRect(0, 0, W, H);
+        for (let k = 0; k < 180; k++) {
+          g.fillStyle = r() < 0.5 ? "rgba(155,116,66,.22)" : "rgba(235,216,174,.25)";
+          g.beginPath();
+          g.ellipse(r() * W, r() * H, 8 + r() * 24, 5 + r() * 14, r() * 3, 0, 7);
+          g.fill();
+        }
+        g.fillStyle = "rgba(130,96,54,.24)";
+        g.fillRect(W * 0.27, 0, 26, H);
+        g.fillRect(W * 0.67, 0, 26, H);
+        g.fillStyle = "#7ec44e";
+        g.fillRect(0, 0, 24, H);
+        g.fillRect(W - 24, 0, 24, H);
+      });
+      const matGlStone = applySnowWash(toon(0xffffff, { map: texGlStone, side: THREE.DoubleSide }), 0.78, { mode: "road" });
+      const matGlDirt = applySnowWash(toon(0xffffff, { map: texGlDirt, side: THREE.DoubleSide }), 0.84, { mode: "road" });
+      const matGlVerge = applySnowWash(toon("#80be4e", { side: THREE.DoubleSide }), 0.85, { mode: "terrain" });
 
       /* =========================================================
    INSTANCED BATCHES + placement helpers
@@ -4435,7 +5325,16 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           "#9ad7ff",
         ].map((c) => new THREE.Color(c)),
       };
-      const _col = new THREE.Color();
+      const _col = new THREE.Color(),
+        _glCol = new THREE.Color();
+      const GL_TC = {
+        plains: ["#72c848", "#80d252", "#62b942", "#8dda5a"].map((c) => new THREE.Color(c)),
+        wheat: [new THREE.Color("#e8c84e"), new THREE.Color("#d9b43c")],
+        meadow: ["#74cb4e", "#82d458", "#ff9ec4", "#ffe478", "#b9a6ff"].map((c) => new THREE.Color(c)),
+        wetBank: new THREE.Color("#5c7356"),
+        cliff: ["#8d998c", "#9da79d", "#748675"].map((c) => new THREE.Color(c)),
+        village: new THREE.Color("#cadb9a"),
+      };
       function groundColor(x, z, h, tw, fo, mm, rd, ny) {
         const j = hash2(Math.floor(x * 0.5), Math.floor(z * 0.5));
         if (rd < HALF + SH + 1.5) _col.copy(TC.verge);
@@ -4457,6 +5356,18 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
               ? TC.grass[Math.floor(j * 4)]
               : TC.field[Math.floor(hh * 997) % TC.field.length],
           );
+        }
+        const gl = greenlandsM(x, z);
+        if (gl > 0) {
+          const wq = glWaterSample(x, z);
+          if (rd < HALF + SH + 1.5) _glCol.set("#dcd0a8");
+          else if (wq.edge < 5.5) _glCol.copy(GL_TC.wetBank);
+          else if (ny < 0.74 || h > 34) _glCol.copy(GL_TC.cliff[Math.floor(j * 3)]);
+          else if (Math.hypot(x - 1750, z + 4755) < 75) _glCol.copy(GL_TC.village);
+          else if (Math.hypot(x - 1320, z + 4580) < 125) _glCol.copy(GL_TC.wheat[Math.floor(j * 2)]);
+          else if (Math.hypot(x - 2110, z + 4560) < 120) _glCol.copy(GL_TC.meadow[Math.floor(j * GL_TC.meadow.length)]);
+          else _glCol.copy(GL_TC.plains[Math.floor(j * 4)]);
+          _col.lerp(_glCol, gl);
         }
         return _col.multiplyScalar(0.95 + 0.1 * j);
       }
@@ -4619,6 +5530,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
                 z = f.ax ? cc : t;
               let own = cc >= a0 && cc < a1 && t >= t0 && t < t1;
               if (own && f.sec && townM(x, z) < 0.5) own = false;
+              if (own && greenlandsM(x, z) > 0.48) own = false;
               raw.push({ x, z, t, own });
             }
             for (let k = 0; k < raw.length; ) {
@@ -4699,6 +5611,70 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
             matRim,
             10,
           );
+        }
+        // Greenlands curved countryside stone & dirt roads (skipping bridge gaps above rivers)
+        if (
+          x0 + CH >= GL_CX - GL_R &&
+          x0 <= GL_CX + GL_R &&
+          z0 + CH >= GL_CZ - GL_R &&
+          z0 <= GL_CZ + GL_R
+        ) {
+          const pad = HALF + 16;
+          for (const grd of GL_ROADS) {
+            let acc = 0;
+            const segRun = [];
+            for (let si = 0; si < grd.pts.length - 1; si++) {
+              const A = grd.pts[si],
+                Bp = grd.pts[si + 1];
+              const dx = Bp[0] - A[0],
+                dz = Bp[1] - A[1],
+                len = Math.hypot(dx, dz);
+              const steps = Math.max(2, Math.ceil(len / 4));
+              const tx = dx / len,
+                tz = dz / len,
+                rx = -tz,
+                rz = tx;
+              for (let k = 0; k <= steps; k++) {
+                if (si > 0 && k === 0) continue;
+                const u = k / steps;
+                const px = A[0] + dx * u,
+                  pz = A[1] + dz * u;
+                const tVal = acc + len * u;
+                const inChunk =
+                  px >= x0 - pad && px <= x0 + CH + pad && pz >= z0 - pad && pz <= z0 + CH + pad;
+                const overBridge = glBridgeDeckAt(px, pz) > -1e8 || glWaterSample(px, pz).edge < 1.2;
+                if (inChunk && !overBridge) {
+                  segRun.push({
+                    x: px,
+                    z: pz,
+                    t: tVal,
+                    tx,
+                    tz,
+                    rx,
+                    rz,
+                    off: 0.28,
+                    y: roadY(px, pz) + 0.28,
+                    own: true,
+                  });
+                } else if (segRun.length >= 2) {
+                  const rMat = grd.style === "dirt" ? matGlDirt : matGlStone;
+                  ribbonPts(segRun, [[-HALF, 0, 0], [HALF, 0, 1]], rMat, 20);
+                  ribbonPts(segRun, [[-HALF - 2.6, -0.25, 0], [-HALF, -0.02, 1]], matGlVerge, 12);
+                  ribbonPts(segRun, [[HALF, -0.02, 0], [HALF + 2.6, -0.25, 1]], matGlVerge, 12);
+                  segRun.length = 0;
+                } else {
+                  segRun.length = 0;
+                }
+              }
+              acc += len;
+            }
+            if (segRun.length >= 2) {
+              const rMat = grd.style === "dirt" ? matGlDirt : matGlStone;
+              ribbonPts(segRun, [[-HALF, 0, 0], [HALF, 0, 1]], rMat, 20);
+              ribbonPts(segRun, [[-HALF - 2.6, -0.25, 0], [-HALF, -0.02, 1]], matGlVerge, 12);
+              ribbonPts(segRun, [[HALF, -0.02, 0], [HALF + 2.6, -0.25, 1]], matGlVerge, 12);
+            }
+          }
         }
         return runs;
       }
@@ -4820,6 +5796,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
             const x = x0 + gx + RR(0, 11),
               z = z0 + gz + RR(0, 11),
               r = rand();
+            if (greenlandsM(x, z) > 0.35) continue;
             const rd = roadNear(x, z).d;
             if (rd < HALF + SH + 3) continue;
             const h = heightAt(x, z);
@@ -6313,6 +7290,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           z0 = c.cz * CH,
           cxm = x0 + CH / 2,
           czm = z0 + CH / 2;
+        if (greenlandsM(cxm, czm) > 0.35) return;
         const pt = () => {
           const x = x0 + RR(30, CH - 30),
             z = z0 + RR(30, CH - 30);
@@ -7866,6 +8844,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       function features2(c) {
         const x0 = c.cx * CH,
           z0 = c.cz * CH;
+        if (greenlandsM(x0 + CH / 2, z0 + CH / 2) > 0.35) return;
         const pt = () => [x0 + RR(30, CH - 30), z0 + RR(30, CH - 30)];
         const flat = (x, z, h, r = 4, t = 1.8) =>
           Math.abs(heightAt(x + r, z) - h) +
@@ -8124,6 +9103,937 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         (a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1],
       );
       let shrines = [], lorePosts = [];
+      /* =========================================================
+         THE ENCHANTED GREENLANDS — World Builders (Waterfalls, Rivers, Bridges, Farms, Windmills, Village, NPCs)
+         ========================================================= */
+      const GL_NPCS = [
+        {
+          id: "miller_astrid",
+          name: "Miller Astrid",
+          role: "Windmill Keeper",
+          x: 1488,
+          z: -4950,
+          yaw: 0.7,
+          shirt: "#e86a42",
+          pants: "#42527a",
+          hat: "#f2cf7e",
+          giftGold: 4,
+          mat: "wind_silk",
+          line: "Hear those canvas sails humming? The hillside breeze turns our stone millstone faster whenever gusts roll in from the peaks.",
+        },
+        {
+          id: "baker_pippin",
+          name: "Baker Pippin",
+          role: "Riverside Village Baker",
+          x: 1744,
+          z: -4748,
+          yaw: 2.4,
+          shirt: "#fbf8ef",
+          pants: "#6b4a2f",
+          hat: "#ffffff",
+          giftGold: 3,
+          mat: "sun_crystal",
+          line: "Fresh honey loaves straight out of the stone oven! Cross the Old Stone Bridge westward if you're heading toward the golden wheat plains.",
+        },
+        {
+          id: "florist_hana",
+          name: "Florist Hana",
+          role: "Village Flower Stall",
+          x: 1779,
+          z: -4741,
+          yaw: -1.9,
+          shirt: "#e0418f",
+          pants: "#3a4fa0",
+          hat: "#f5c2d1",
+          giftGold: 3,
+          mat: "wind_silk",
+          line: "We gather poppies and lavender from the Flower Meadows out east. Follow the river past the paper bridge when the sunlight hits the mist!",
+        },
+        {
+          id: "farmer_barnaby",
+          name: "Farmer Barnaby",
+          role: "Golden Harvest Valley",
+          x: 1338,
+          z: -4572,
+          yaw: 1.2,
+          shirt: "#4f8d42",
+          pants: "#3a5bd9",
+          hat: "#e8b85a",
+          giftGold: 4,
+          mat: "sun_crystal",
+          line: "Our sunflowers turn right along with the sun all afternoon! Mind the irrigation streams between the wheat and pumpkin rows.",
+        },
+        {
+          id: "orchardist_mei",
+          name: "Orchardist Mei",
+          role: "Orchard Gardens Tender",
+          x: 1686,
+          z: -4336,
+          yaw: -0.4,
+          shirt: "#1f9a8a",
+          pants: "#6b4a2f",
+          hat: "#d8b46a",
+          giftGold: 4,
+          mat: "ancient_feather",
+          line: "Ripe apples and sweet oranges all season! Take the wooden orchard bridge north or follow the dirt lane south toward the forgotten farm.",
+        },
+        {
+          id: "watcher_sol",
+          name: "Watcher Sol",
+          role: "Rainbow Lookout",
+          x: 1933,
+          z: -5130,
+          yaw: 0.45,
+          shirt: "#3a5bd9",
+          pants: "#2a2838",
+          hat: "#d6452f",
+          giftGold: 5,
+          mat: "celestial_fragment",
+          line: "When the sun shines through the Grand Waterfall spray, a prism rainbow bridges the whole gorge. Rumor says there's a coin grotto tucked on the east ledge!",
+        },
+      ];
+
+      function buildGreenlandsChunk(c, lite) {
+        const x0 = c.cx * CH,
+          z0 = c.cz * CH,
+          x1 = x0 + CH,
+          z1 = z0 + CH;
+        if (
+          x1 < GL_CX - GL_R - 40 ||
+          x0 > GL_CX + GL_R + 40 ||
+          z1 < GL_CZ - GL_R - 40 ||
+          z0 > GL_CZ + GL_R + 40
+        )
+          return;
+
+        const ownPt = (x, z) => x >= x0 && x < x1 && z >= z0 && z < z1;
+        const _glMat = new THREE.Matrix4(),
+          _glQ = new THREE.Quaternion(),
+          _glS = new THREE.Vector3(),
+          _glP = new THREE.Vector3(),
+          _glE = new THREE.Euler();
+
+        // 1. Flowing Rivers & Streams (subdivided ribbons owned per-chunk to avoid seams or duplicates)
+        for (const rv of GL_RIVERS) {
+          let accLen = 0;
+          for (let i = 0; i < rv.pts.length - 1; i++) {
+            const a = rv.pts[i],
+              b = rv.pts[i + 1];
+            const dx = b[0] - a[0],
+              dz = b[1] - a[1],
+              segLen = Math.hypot(dx, dz);
+            const steps = Math.max(2, Math.ceil(segLen / 16));
+            const tx = dx / segLen,
+              tz = dz / segLen,
+              rx = -tz,
+              rz = tx;
+            for (let k = 0; k < steps; k++) {
+              const u0 = k / steps,
+                u1 = (k + 1) / steps,
+                um = (u0 + u1) * 0.5;
+              const mx = a[0] + dx * um,
+                mz = a[1] + dz * um;
+              if (!ownPt(mx, mz)) continue;
+              const xA = a[0] + dx * u0,
+                zA = a[1] + dz * u0,
+                yA = a[2] + (b[2] - a[2]) * u0,
+                wA = (a[3] + (b[3] - a[3]) * u0) * 1.12;
+              const xB = a[0] + dx * u1,
+                zB = a[1] + dz * u1,
+                yB = a[2] + (b[2] - a[2]) * u1,
+                wB = (a[3] + (b[3] - a[3]) * u1) * 1.12;
+              const vA = (accLen + segLen * u0) * 0.045;
+              const vB = (accLen + segLen * u1) * 0.045;
+              const geo = new THREE.BufferGeometry();
+              const pos = new Float32Array([
+                xA - rx * wA, yA, zA - rz * wA,
+                xA + rx * wA, yA, zA + rz * wA,
+                xB - rx * wB, yB, zB - rz * wB,
+                xB + rx * wB, yB, zB + rz * wB,
+              ]);
+              const uvs = new Float32Array([0, vA, 1, vA, 0, vB, 1, vB]);
+              geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+              geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+              geo.setIndex([0, 1, 2, 1, 3, 2]);
+              geo.computeVertexNormals();
+              const m = new THREE.Mesh(geo, glRiverMat);
+              m.userData.ownGeo = true;
+              m.renderOrder = 2;
+              G.add(m);
+              // Morning valley mist drift sheets above river bends
+              if (!lite && (i + k) % 3 === 0) {
+                const mg = new THREE.PlaneGeometry(wA * 2.4, wA * 2.4);
+                const mm = new THREE.Mesh(mg, glMistMat);
+                mm.rotation.x = -Math.PI / 2;
+                mm.position.set(mx, (yA + yB) * 0.5 + 0.55, mz);
+                mm.userData.ownGeo = true;
+                mm.renderOrder = 4;
+                G.add(mm);
+                const ph = (mx + mz) * 0.03;
+                c.anims.push((dt, t) => {
+                  mm.position.y = (yA + yB) * 0.5 + 0.65 + Math.sin(t * 0.65 + ph) * 0.25;
+                  mm.rotation.z = t * 0.08 + ph;
+                });
+              }
+            }
+            accLen += segLen;
+          }
+        }
+
+        // 2. Ponds, Shoreline Rocks, Cattail Reeds, Lily Pads & Hidden Pond Fireflies
+        for (const p of GL_PONDS) {
+          if (!ownPt(p.x, p.z)) continue;
+          const pGeo = new THREE.CircleGeometry(1, 32);
+          pGeo.rotateX(-Math.PI / 2);
+          const pm = new THREE.Mesh(pGeo, glRiverMat);
+          pm.position.set(p.x, p.wy, p.z);
+          pm.scale.set(p.rx * 1.06, 1, p.rz * 1.06);
+          pm.userData.ownGeo = true;
+          pm.renderOrder = 2;
+          G.add(pm);
+          if (!lite) {
+            const rings = p.id === "hidden_pond" ? 18 : 12;
+            for (let k = 0; k < rings; k++) {
+              const ang = (k / rings) * Math.PI * 2 + RR(-0.15, 0.15);
+              const rx = p.x + Math.cos(ang) * p.rx * RR(0.95, 1.08);
+              const rz = p.z + Math.sin(ang) * p.rz * RR(0.95, 1.08);
+              const ry = Math.max(p.wy - 0.3, heightAt(rx, rz));
+              if (k % 2 === 0)
+                B.rock.add(MW(rx, ry + 0.45, rz, RR(1.2, 2.5), RR(0.8, 1.5), RR(1.2, 2.4), ang), pick(["#6f7b77", "#85908b", "#5d6a66"]));
+              if (k % 3 === 0) reeds(rx, p.wy - 0.15, rz);
+            }
+            if (p.id === "hidden_pond" || p.id === "mid_pool") {
+              for (let k = 0; k < 10; k++) {
+                const ang = rand() * Math.PI * 2;
+                const d = RR(0.2, 0.72);
+                const lx = p.x + Math.cos(ang) * p.rx * d;
+                const lz = p.z + Math.sin(ang) * p.rz * d;
+                B.cyl.add(MW(lx, p.wy + 0.06, lz, RR(0.9, 1.45), 0.08, RR(0.9, 1.45), ang), "#4ca846");
+                if (k % 2 === 0)
+                  B.fl.add(MW(lx + 0.1, p.wy + 0.24, lz, 0.36, 0.26, 0.36, ang), k % 4 === 0 ? "#f7b2cc" : "#fff5f9");
+              }
+            }
+            if (p.id === "hidden_pond") {
+              // Wooden dock pier + lakeside Gold Coin + Weeping Willows + Fireflies
+              const dx = p.x - p.rx * 0.78,
+                dz = p.z + p.rz * 0.32;
+              B.box.add(MW(dx + 4, p.wy + 0.45, dz - 2, 11, 0.35, 3.6, -0.32), "#8c5c36");
+              for (const s of [-1, 1]) {
+                B.cyl.add(MW(dx + 1, p.wy - 0.4, dz - 2 + s * 1.4, 0.24, 2.2, 0.24), "#6b4426");
+                B.cyl.add(MW(dx + 7, p.wy - 0.4, dz - 3.8 + s * 1.4, 0.24, 2.2, 0.24), "#6b4426");
+              }
+              worldCoin(c, dx + 7.2, p.wy + 1.8, dz - 3.9, 2);
+              // Weeping willows around Hidden Pond
+              const willowAngles = [0.2, 1.15, 2.35, 3.85, 5.1];
+              for (const wa of willowAngles) {
+                const wx = p.x + Math.cos(wa) * (p.rx + 9),
+                  wz = p.z + Math.sin(wa) * (p.rz + 9);
+                const wy = heightAt(wx, wz);
+                B.trunk.add(MW(wx, wy + 2.6, wz, 0.7, 5.4, 0.7, wa), "#6e4c32");
+                B.blob.add(MW(wx, wy + 6.4, wz, 3.8, 2.6, 3.8, wa), "#4ca346");
+                for (let f = 0; f < 5; f++) {
+                  const fa = (f / 5) * 6.28 + wa;
+                  B.blob.add(MW(wx + Math.cos(fa) * 2.5, wy + 4.3, wz + Math.sin(fa) * 2.5, 1.2, 2.6, 1.2, fa), "#67ba52");
+                }
+                colCircle(wx, wz, 0.85);
+              }
+              // Dusk/Night firefly glow motes
+              for (let f = 0; f < 10; f++) {
+                const fGeo = new THREE.SphereGeometry(0.18, 6, 4);
+                const fMat = new THREE.MeshBasicMaterial({ color: "#e8ff78", transparent: true, opacity: 0.9 });
+                const fm = new THREE.Mesh(fGeo, fMat);
+                const bx = p.x + RR(-p.rx * 0.9, p.rx * 0.9),
+                  bz = p.z + RR(-p.rz * 0.9, p.rz * 0.9);
+                fm.position.set(bx, p.wy + RR(1.2, 3.8), bz);
+                fm.userData.ownGeo = true;
+                G.add(fm);
+                const ph = f * 1.17;
+                c.anims.push((dt, t) => {
+                  const nightGlow = clamp(0.15 + env.glow * 0.95, 0, 1);
+                  fm.visible = nightGlow > 0.18;
+                  fm.position.x = bx + Math.sin(t * 0.9 + ph) * 2.4;
+                  fm.position.y = p.wy + 2.0 + Math.sin(t * 1.6 + ph * 1.3) * 0.9;
+                  fm.position.z = bz + Math.cos(t * 0.8 + ph) * 2.4;
+                  fMat.opacity = nightGlow * (0.45 + 0.55 * Math.sin(t * 3.4 + ph * 2));
+                });
+              }
+            }
+          }
+        }
+
+        // 3. Waterfalls, Cliffs, Foam, Mist, Splashes, Rainbow, Hidden Coin Grotto & Waterfall Birds
+        for (const wf of GL_WATERFALLS) {
+          const midX = (wf.x1 + wf.x2) * 0.5,
+            midZ = (wf.z1 + wf.z2) * 0.5;
+          if (!ownPt(midX, midZ) && !ownPt(wf.x2, wf.z2)) continue;
+          // Ensure each waterfall spawns strictly once in its lower-point owning chunk
+          if (!ownPt(wf.x2, wf.z2)) continue;
+          const dx = wf.x2 - wf.x1,
+            dz = wf.z2 - wf.z1,
+            hl = Math.max(0.1, Math.hypot(dx, dz));
+          const tx = dx / hl,
+            tz = dz / hl,
+            rx = -tz,
+            rz = tx;
+          const makeCurtain = (ax, ay, az, bx, by, bz, hw) => {
+            const rows = 8;
+            const pos = [],
+              uvs = [],
+              idx = [];
+            for (let r = 0; r <= rows; r++) {
+              const u = r / rows;
+              // Smooth lip curve at top, steep drop below
+              const horiz = Math.pow(u, 0.72);
+              const vert = Math.pow(u, 1.35);
+              const px = ax + (bx - ax) * horiz;
+              const pz = az + (bz - az) * horiz;
+              const py = ay + (by - ay) * vert;
+              pos.push(px - rx * hw, py, pz - rz * hw, px + rx * hw, py, pz + rz * hw);
+              uvs.push(0, 1 - u, 1, 1 - u);
+              if (r < rows) {
+                const i0 = r * 2;
+                idx.push(i0, i0 + 1, i0 + 2, i0 + 1, i0 + 3, i0 + 2);
+              }
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+            geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+            geo.setIndex(idx);
+            geo.computeVertexNormals();
+            const wm = new THREE.Mesh(geo, glWaterfallMat);
+            wm.userData.ownGeo = true;
+            wm.renderOrder = 3;
+            G.add(wm);
+          };
+
+          const hw = wf.w * 0.5;
+          if (wf.tiers === 2) {
+            makeCurtain(wf.x1, wf.h1, wf.z1, wf.x1, wf.midH, wf.midZ, hw * 0.92);
+            makeCurtain(wf.x1, wf.midH + 0.5, wf.midZ, wf.x2, wf.h2 - 0.4, wf.z2, hw);
+            // Mid-tier froth pool
+            const mGeo = new THREE.CircleGeometry(hw * 1.15, 20);
+            mGeo.rotateX(-Math.PI / 2);
+            const mMesh = new THREE.Mesh(mGeo, glRiverMat);
+            mMesh.position.set(wf.x1, wf.midH + 0.2, wf.midZ);
+            mMesh.userData.ownGeo = true;
+            mMesh.renderOrder = 2;
+            G.add(mMesh);
+          } else {
+            makeCurtain(wf.x1, wf.h1, wf.z1, wf.x2, wf.h2 - 0.3, wf.z2, hw);
+          }
+
+          // Framing cliff boulders beside waterfall drop
+          if (!lite) {
+            for (const s of [-1, 1]) {
+              const bx = wf.x1 + rx * s * (hw + 6),
+                bz = wf.z1 + rz * s * (hw + 6);
+              B.rock.add(MW(bx, (wf.h1 + wf.h2) * 0.5, bz, 8, Math.max(8, (wf.h1 - wf.h2) * 0.58), 9, s), "#6d7874");
+              B.blob.add(MW(bx, wf.h1 - 2, bz, 7, 3.2, 7, s), "#479e43");
+              const lx = wf.x2 + rx * s * (hw + 5),
+                lz = wf.z2 + rz * s * (hw + 5);
+              B.rock.add(MW(lx, wf.h2 + 2.5, lz, 6, 5.5, 6, s * 2), "#7b8480");
+            }
+            // White base foam puffs + rising mist & splash plumes
+            const foamCount = wf.grand ? 10 : 5;
+            for (let k = 0; k < foamCount; k++) {
+              const frac = (k / (foamCount - 1 || 1) - 0.5) * 1.8;
+              const fx = wf.x2 + rx * frac * hw + RR(-1.5, 1.5),
+                fz = wf.z2 + rz * frac * hw + RR(-1.5, 1.5);
+              B.sph.add(MW(fx, wf.h2 + 0.35, fz, RR(2.1, 3.8), RR(1.0, 1.7), RR(2.1, 3.6)), "#f6fbff");
+            }
+            const mistCount = wf.grand ? 5 : 2;
+            for (let m = 0; m < mistCount; m++) {
+              const mGeo = new THREE.PlaneGeometry(wf.grand ? 22 : 12, wf.grand ? 18 : 10);
+              const mm = new THREE.Mesh(mGeo, glMistMat);
+              mm.userData.ownGeo = true;
+              mm.renderOrder = 5;
+              const bx = wf.x2 + rx * (m - (mistCount - 1) * 0.5) * 8;
+              const bz = wf.z2 + rz * (m - (mistCount - 1) * 0.5) * 8 + 3;
+              mm.position.set(bx, wf.h2 + 4.5, bz);
+              G.add(mm);
+              const ph = m * 1.4;
+              c.anims.push((dt, t) => {
+                const cycle = ((t * 0.28 + ph) % 1);
+                mm.position.y = wf.h2 + 2.5 + cycle * (wf.grand ? 13 : 6.5);
+                mm.position.x = bx + Math.sin(t + ph) * 1.8;
+                mm.scale.setScalar(0.8 + cycle * 0.65);
+                mm.lookAt(camera.position.x, mm.position.y, camera.position.z);
+              });
+            }
+          }
+
+          // Grand Waterfall Rainbow, Hidden Grotto Coin Cache & Circling Birds
+          if (wf.grand) {
+            // Sunlight prism rainbow arching across Grand Waterfall basin
+            const rSegs = 28,
+              rPos = [],
+              rUv = [],
+              rIdx = [];
+            const rCx = 2058,
+              rCz = -5206,
+              rBaseY = 14.5,
+              rRadX = 44,
+              rRadY = 29,
+              rBand = 7.5;
+            for (let i = 0; i <= rSegs; i++) {
+              const u = i / rSegs;
+              const ang = u * Math.PI;
+              const ca = Math.cos(ang),
+                sa = Math.sin(ang);
+              rPos.push(
+                rCx - ca * (rRadX - rBand), rBaseY + sa * (rRadY - rBand), rCz,
+                rCx - ca * rRadX, rBaseY + sa * rRadY, rCz,
+              );
+              rUv.push(0, u, 1, u);
+              if (i < rSegs) {
+                const b0 = i * 2;
+                rIdx.push(b0, b0 + 1, b0 + 2, b0 + 1, b0 + 3, b0 + 2);
+              }
+            }
+            const rbGeo = new THREE.BufferGeometry();
+            rbGeo.setAttribute("position", new THREE.Float32BufferAttribute(rPos, 3));
+            rbGeo.setAttribute("uv", new THREE.Float32BufferAttribute(rUv, 2));
+            rbGeo.setIndex(rIdx);
+            const rbMesh = new THREE.Mesh(rbGeo, glRainbowMat);
+            rbMesh.userData.ownGeo = true;
+            rbMesh.renderOrder = 6;
+            G.add(rbMesh);
+
+            // Hidden Waterfall Grotto & Gold Coin cache at (2096, -5246)
+            const gy = heightAt(2096, -5246);
+            B.rock.add(MW(2102, gy + 3.2, -5248, 5.2, 6.2, 5.5, 0.4), "#5f6a66");
+            B.rock.add(MW(2095, gy + 5.8, -5251, 7.5, 3.2, 5.5, 0.1), "#6d7873");
+            B.lamp.add(MW(2094, gy + 2.8, -5246, 0.55, 0.75, 0.55), "#ffe59e");
+            worldCoin(c, 2096, gy + 1.5, -5246, 3);
+            worldCoin(c, 2100, gy + 1.5, -5242, 2);
+            worldCoin(c, 2092, gy + 1.5, -5243, 2);
+
+            // Birds soaring over the Grand Waterfall gorge
+            if (!lite) {
+              for (let b = 0; b < 4; b++) {
+                const bg = new THREE.Group();
+                const lw = outlined(new THREE.Mesh(GEO.box, vmat("#fbf8ef")), 0.03);
+                lw.scale.set(1.2, 0.08, 0.42);
+                lw.position.x = -0.6;
+                const rw = outlined(new THREE.Mesh(GEO.box, vmat("#fbf8ef")), 0.03);
+                rw.scale.set(1.2, 0.08, 0.42);
+                rw.position.x = 0.6;
+                const body = outlined(new THREE.Mesh(GEO.box, vmat("#3b374d")), 0.03);
+                body.scale.set(0.28, 0.24, 0.9);
+                bg.add(lw, rw, body);
+                G.add(bg);
+                const rad = 24 + b * 7,
+                  alt = 27 + b * 5,
+                  sp = 0.35 + b * 0.06,
+                  ph = b * 1.57;
+                c.anims.push((dt, t) => {
+                  const a = t * sp + ph;
+                  bg.position.set(2058 + Math.cos(a) * rad, alt + Math.sin(t * 1.4 + ph) * 1.8, -5222 + Math.sin(a) * rad);
+                  bg.rotation.set(0, -a, Math.sin(t * 1.4 + ph) * 0.15);
+                  const fl = Math.sin(t * 7.5 + ph) * 0.45;
+                  lw.rotation.z = fl;
+                  rw.rotation.z = -fl;
+                });
+              }
+            }
+          }
+        }
+
+        // 4. Greenlands Gateway Welcome Arch at Western Entrance (716, -4728)
+        if (ownPt(716, -4728)) {
+          const gy = roadY(716, -4728);
+          setFR(716, gy, -4728, 0.985, -0.17);
+          for (const s of [-1, 1]) {
+            B.trunk.add(M(0, s * (HALF + 1.4), 3.4, 0.55, 7.2, 0.55), "#7a4e2f");
+            B.lamp.add(M(0, s * (HALF + 1.1), 5.6, 0.55, 0.7, 0.55), "#ffe59e");
+            colCircle(frX(0, s * (HALF + 1.4)), frZ(0, s * (HALF + 1.4)), 0.7);
+          }
+          B.box.add(M(0, 0, 6.7, 0.6, 0.65, HALF * 2 + 3.6), "#8c5c36");
+          B.box.add(M(0, 0, 5.9, 0.3, 1.0, HALF * 1.65), "#1f9a8a");
+          B.roof.add(M(0, 0, 7.55, 1.8, 1.3, HALF * 2 + 4.4), "#479e43");
+          worldCoin(c, 716, gy + 1.7, -4728, 2);
+        }
+
+        // 5. Three Drivable Bridges (exact match with glBridgeDeckAt)
+        for (const br of GL_BRIDGES) {
+          if (!ownPt(br.x, br.z)) continue;
+          const steps = Math.ceil((br.halfLen * 2) / 3.2);
+          const stepLen = (br.halfLen * 2) / steps;
+          const rx = -br.uz,
+            rz = br.ux;
+          const yaw = Math.atan2(br.ux, br.uz);
+          const deckCol = br.kind === "stone" ? "#d8cfbb" : br.kind === "wood" ? "#a66d3e" : "#f6efe0";
+          const railCol = br.kind === "stone" ? "#c2b8a4" : br.kind === "wood" ? "#7a4c28" : "#d6452f";
+          for (let k = 0; k < steps; k++) {
+            const lu = -br.halfLen + (k + 0.5) * stepLen;
+            const crown = (1 - Math.pow(lu / br.halfLen, 2)) * (br.kind === "stone" ? 0.55 : 0.35);
+            const dy = br.deckY + crown;
+            const px = br.x + br.ux * lu,
+              pz = br.z + br.uz * lu;
+            B.box.add(MW(px, dy - 0.35, pz, br.halfW * 2, 0.75, stepLen + 0.25, yaw), deckCol);
+            // Side parapets / guardrails
+            for (const s of [-1, 1]) {
+              const gx = px + rx * s * (br.halfW - 0.25),
+                gz = pz + rz * s * (br.halfW - 0.25);
+              if (br.kind === "stone") {
+                B.box.add(MW(gx, dy + 0.55, gz, 0.5, 1.1, stepLen + 0.2, yaw), railCol);
+              } else {
+                B.box.add(MW(gx, dy + 0.95, gz, 0.22, 0.18, stepLen + 0.2, yaw), railCol);
+                if (k % 2 === 0) B.cyl.add(MW(gx, dy + 0.5, gz, 0.16, 1.1, 0.16), "#6b4426");
+              }
+            }
+          }
+          // Bridge support piers & corner lanterns
+          for (const lu of [-br.halfLen * 0.5, 0, br.halfLen * 0.5]) {
+            const px = br.x + br.ux * lu,
+              pz = br.z + br.uz * lu;
+            for (const s of [-1, 1]) {
+              const ppx = px + rx * s * (br.halfW - 0.8),
+                ppz = pz + rz * s * (br.halfW - 0.8);
+              B.box.add(MW(ppx, br.deckY - 3.6, ppz, 1.2, 6.8, 1.6, yaw), br.kind === "stone" ? "#a99f8c" : "#6b4426");
+            }
+          }
+          for (const lu of [-br.halfLen + 1.5, br.halfLen - 1.5]) {
+            for (const s of [-1, 1]) {
+              const lx = br.x + br.ux * lu + rx * s * (br.halfW - 0.3),
+                lz = br.z + br.uz * lu + rz * s * (br.halfW - 0.3);
+              B.box.add(MW(lx, br.deckY + 1.6, lz, 0.3, 1.8, 0.3, yaw), DARK);
+              B.lamp.add(MW(lx, br.deckY + 2.65, lz, 0.45, 0.55, 0.45, yaw), "#ffe59e");
+            }
+          }
+          // Collision guardrails along left & right edges so cars stay on bridge deck
+          for (const s of [-1, 1]) {
+            const cx = br.x + rx * s * (br.halfW + 0.45),
+              cz = br.z + rz * s * (br.halfW + 0.45);
+            colBox(cx, cz, br.ux, br.uz, br.halfLen, 0.55, br.deckY + 4);
+          }
+          worldCoin(c, br.x, br.deckY + 1.9, br.z, 2);
+        }
+
+        // 6. Windmill Hill (3 Distinct Traditional Windmills) + Farm Windmill
+        const windmills = [
+          { x: 1480, z: -4960, style: "stone", h: 15, sailR: 8.6, yaw: 0.35, bodyCol: "#ded6c3", trimCol: "#3f4654", capCol: "#5a4638" },
+          { x: 1432, z: -4998, style: "dutch", h: 12.5, sailR: 7.4, yaw: 0.72, bodyCol: "#fbf6e8", trimCol: "#1f9a8a", capCol: "#b58b4e" },
+          { x: 1530, z: -4992, style: "timber", h: 11.5, sailR: 6.8, yaw: -0.25, bodyCol: "#c94c38", trimCol: "#f4efe2", capCol: "#4a382e" },
+          { x: 1372, z: -4690, style: "farm", h: 10.5, sailR: 5.8, yaw: 1.05, bodyCol: "#e8dfc8", trimCol: "#d6452f", capCol: "#6d4c33" },
+        ];
+        for (const wm of windmills) {
+          if (!ownPt(wm.x, wm.z)) continue;
+          const wy = heightAt(wm.x, wm.z);
+          if (wm.style === "stone" || wm.style === "dutch") {
+            B.cyl.add(MW(wm.x, wy + wm.h * 0.5, wm.z, 3.8, wm.h, 3.8, wm.yaw), wm.bodyCol);
+            B.cyl.add(MW(wm.x, wy + wm.h * 0.55, wm.z, 4.3, 0.45, 4.3, wm.yaw), wm.trimCol);
+            B.cone.add(MW(wm.x, wy + wm.h + 2.4, wm.z, 4.2, 4.8, 4.2, wm.yaw), wm.capCol);
+          } else {
+            B.box.add(MW(wm.x, wy + 3.2, wm.z, 7.2, 6.4, 7.2, wm.yaw), wm.bodyCol);
+            B.box.add(MW(wm.x, wy + wm.h * 0.68, wm.z, 4.6, wm.h * 0.55, 4.6, wm.yaw), wm.trimCol);
+            B.roof.add(MW(wm.x, wy + wm.h + 1.8, wm.z, 4.4, 3.6, 4.4, wm.yaw), wm.capCol);
+          }
+          // Glowing night windows + oak door
+          B.win.add(MW(wm.x + Math.sin(wm.yaw) * 3.7, wy + wm.h * 0.62, wm.z + Math.cos(wm.yaw) * 3.7, 1.3, 1.6, 0.35, wm.yaw), "#ffe49e");
+          B.box.add(MW(wm.x + Math.sin(wm.yaw) * 3.85, wy + 1.6, wm.z + Math.cos(wm.yaw) * 3.85, 1.6, 3.0, 0.4, wm.yaw), "#6d4528");
+          // Rotating 4-sail rotor responsive to wind gusts
+          const hub = new THREE.Group();
+          hub.position.set(wm.x + Math.sin(wm.yaw) * 4.2, wy + wm.h - 1.0, wm.z + Math.cos(wm.yaw) * 4.2);
+          hub.rotation.y = wm.yaw;
+          const cap = outlined(new THREE.Mesh(GEO.cyl12, vmat("#5a402c")), 0.04);
+          cap.rotation.x = Math.PI / 2;
+          cap.scale.set(0.65, 1.4, 0.65);
+          hub.add(cap);
+          for (let j = 0; j < 4; j++) {
+            const arm = new THREE.Group();
+            arm.rotation.z = (j * Math.PI) / 2;
+            const spar = outlined(new THREE.Mesh(GEO.box, vmat("#6d4528")), 0.03);
+            spar.scale.set(0.28, wm.sailR, 0.22);
+            spar.position.y = wm.sailR * 0.52;
+            const sail = outlined(new THREE.Mesh(GEO.box, vmat("#fbf8ef")), 0.03);
+            sail.scale.set(1.55, wm.sailR * 0.72, 0.08);
+            sail.position.set(0.82, wm.sailR * 0.58, 0.05);
+            arm.add(spar, sail);
+            hub.add(arm);
+          }
+          G.add(hub);
+          const dir = wm.style === "dutch" ? -1 : 1;
+          c.anims.push((dt) => {
+            hub.rotation.z += dt * dir * (0.72 + ENV.gust * 2.15);
+          });
+          colCircle(wm.x, wm.z, 4.4, wy + wm.h + 4);
+        }
+        if (ownPt(1480, -4960)) worldCoin(c, 1480, heightAt(1480, -4960) + 1.8, -4942, 3);
+
+        // 7. Rainbow Lookout Gazebo & Telescope (1930, -5135)
+        if (ownPt(1930, -5135)) {
+          const ly = heightAt(1930, -5135);
+          B.cyl.add(MW(1930, ly + 0.3, -5135, 5.2, 0.6, 5.2), "#a8774e");
+          for (let k = 0; k < 6; k++) {
+            const a = (k / 6) * 6.28;
+            B.cyl.add(MW(1930 + Math.cos(a) * 4.5, ly + 2.4, -5135 + Math.sin(a) * 4.5, 0.24, 4.2, 0.24), "#7a4e2f");
+          }
+          B.cone.add(MW(1930, ly + 5.7, -5135, 5.6, 3.0, 5.6), "#d6452f");
+          B.lamp.add(MW(1930, ly + 4.3, -5135, 0.6, 0.65, 0.6), "#ffe59e");
+          // Brass viewpoint telescope aimed toward the Grand Waterfall
+          B.cyl.add(MW(1933.5, ly + 1.1, -5138, 0.14, 1.4, 0.14), "#2a2838");
+          B.box.add(MW(1933.5, ly + 1.85, -5138, 0.24, 0.24, 1.25, -0.78), "#e6b83c");
+          colCircle(1930, -5135, 2.2);
+          worldCoin(c, 1930, ly + 1.9, -5135, 3);
+        }
+
+        // 8. Working Farms: Golden Harvest Valley (Wheat, Corn, Sunflowers, Pumpkins, Barns, Silos, Irrigation)
+        if (ownPt(1320, -4580)) {
+          // Red Barn, Silo & Farmhouse + Hay + Cart + Water Barrels
+          const by = heightAt(1288, -4522);
+          B.box.add(MW(1288, by + 4.5, -4522, 13, 9, 17, 0.08), "#c94333");
+          B.roof.add(MW(1288, by + 11.4, -4522, 11.2, 5.0, 14.5, 0.08), "#5a3d2b");
+          B.box.add(MW(1288, by + 2.8, -4513.3, 4.4, 5.4, 0.4, 0.08), "#fbf5e6");
+          B.cyl.add(MW(1297, by + 6.8, -4526, 2.9, 13.6, 2.9), "#e5dcc5");
+          B.cone.add(MW(1297, by + 14.8, -4526, 3.2, 2.8, 3.2), "#d6452f");
+          colBox(1288, -4522, Math.cos(0.08), -Math.sin(0.08), 6.8, 8.8, by + 14);
+          colCircle(1297, -4526, 3.1, by + 16);
+
+          const fy = heightAt(1346, -4542);
+          B.box.add(MW(1346, fy + 3.0, -4542, 9.5, 6.0, 8.2, -0.2), "#f8f1e0");
+          B.roof.add(MW(1346, fy + 7.6, -4542, 8.2, 3.4, 7.2, -0.2), "#d66838");
+          B.win.add(MW(1346, fy + 3.1, -4537.9, 2.0, 1.5, 0.25, -0.2), "#ffe59e");
+          colBox(1346, -4542, Math.cos(-0.2), -Math.sin(-0.2), 4.9, 4.3, fy + 10);
+
+          // Hay bales, wooden cart & water barrels
+          for (const [hx, hz] of [[1310, -4534], [1314, -4537], [1311.5, -4535.5], [1268, -4545], [1358, -4565]])
+            hay(hx, heightAt(hx, hz), hz);
+          for (const [bx, bz] of [[1302, -4515], [1303.6, -4516], [1338, -4548]]) {
+            const bwy = heightAt(bx, bz);
+            B.cyl.add(MW(bx, bwy + 0.65, bz, 0.55, 1.3, 0.55), "#8c5c36");
+          }
+          // Wooden farm cart
+          const cy = heightAt(1306, -4522);
+          B.box.add(MW(1306, cy + 1.0, -4522, 2.2, 0.7, 3.4, 0.4), "#9e683d");
+          for (const s of [-1, 1]) B.cyl.add(MW(1306 + s * 1.25, cy + 0.65, -4522, 0.65, 0.25, 0.65, 0.4), "#613e22");
+          colCircle(1306, -4522, 2.0);
+          worldCoin(c, 1320, heightAt(1320, -4580) + 1.8, -4580, 3);
+
+          // Small irrigation water channel running along the golden fields
+          const irGeo = new THREE.PlaneGeometry(3.2, 86);
+          irGeo.rotateX(-Math.PI / 2);
+          const irMesh = new THREE.Mesh(irGeo, glRiverMat);
+          irMesh.position.set(1300, heightAt(1300, -4582) + 0.15, -4582);
+          irMesh.userData.ownGeo = true;
+          irMesh.renderOrder = 2;
+          G.add(irMesh);
+        }
+
+        // Crop Plots: Golden Wheat, Corn, Sun-Tracking Sunflowers, Pumpkins (chunk-owned per plot center)
+        if (!lite) {
+          const wheatPlots = [
+            { cx: 1255, cz: -4565, w: 66, d: 46 },
+            { cx: 1365, cz: -4635, w: 58, d: 46 },
+          ];
+          for (const wp of wheatPlots) {
+            if (!ownPt(wp.cx, wp.cz)) continue;
+            // Wooden fence rails around plot
+            for (let fx = -wp.w / 2; fx <= wp.w / 2; fx += 7) {
+              for (const sz of [-wp.d / 2 - 1.5, wp.d / 2 + 1.5]) {
+                const px = wp.cx + fx, pz = wp.cz + sz, py = heightAt(px, pz);
+                B.sm.add(MW(px, py + 0.65, pz, 0.18, 1.3, 0.18), "#8c5c36");
+              }
+            }
+            const step = 3.2;
+            const cols = Math.floor(wp.w / step),
+              rows = Math.floor(wp.d / step),
+              total = cols * rows;
+            const stalkGeo = new THREE.CylinderGeometry(0.14, 0.22, 1.75, 5);
+            stalkGeo.translate(0, 0.875, 0);
+            const im = new THREE.InstancedMesh(stalkGeo, glCropMat, total);
+            const col = new THREE.Color();
+            let idx = 0;
+            for (let r = 0; r < rows; r++)
+              for (let cl = 0; cl < cols; cl++) {
+                const px = wp.cx - wp.w * 0.5 + (cl + 0.5) * step + RR(-0.5, 0.5);
+                const pz = wp.cz - wp.d * 0.5 + (r + 0.5) * step + RR(-0.5, 0.5);
+                const py = heightAt(px, pz);
+                _glE.set(RR(-0.1, 0.1), RR(0, 6.28), RR(-0.1, 0.1));
+                _glQ.setFromEuler(_glE);
+                _glS.set(RR(0.9, 1.3), RR(0.85, 1.25), RR(0.9, 1.3));
+                _glMat.compose(_glP.set(px, py - 0.1, pz), _glQ, _glS);
+                im.setMatrixAt(idx, _glMat);
+                col.set(pick(["#eec552", "#e4b440", "#f4d36c", "#d8a532"]));
+                im.setColorAt(idx, col);
+                idx++;
+              }
+            im.instanceMatrix.needsUpdate = true;
+            if (im.instanceColor) im.instanceColor.needsUpdate = true;
+            im.computeBoundingSphere();
+            im.userData.ownGeo = true;
+            G.add(im);
+          }
+
+          // Corn Field (1245, -4640)
+          if (ownPt(1245, -4640)) {
+            const cGeo = new THREE.CylinderGeometry(0.18, 0.28, 3.1, 6);
+            cGeo.translate(0, 1.55, 0);
+            const rows = 9, cols = 12;
+            const cim = new THREE.InstancedMesh(cGeo, glCropMat, rows * cols);
+            const col = new THREE.Color();
+            let idx = 0;
+            for (let r = 0; r < rows; r++)
+              for (let cl = 0; cl < cols; cl++) {
+                const px = 1223 + cl * 3.8 + RR(-0.25, 0.25);
+                const pz = -4658 + r * 4.0 + RR(-0.25, 0.25);
+                const py = heightAt(px, pz);
+                _glMat.compose(_glP.set(px, py - 0.1, pz), _glQ.identity(), _glS.set(1.05, RR(0.9, 1.25), 1.05));
+                cim.setMatrixAt(idx, _glMat);
+                col.set(pick(["#4ca13d", "#5cb246", "#74be4a"]));
+                cim.setColorAt(idx, col);
+                idx++;
+              }
+            cim.instanceMatrix.needsUpdate = true;
+            if (cim.instanceColor) cim.instanceColor.needsUpdate = true;
+            cim.computeBoundingSphere();
+            cim.userData.ownGeo = true;
+            G.add(cim);
+          }
+
+          // Sun-Tracking Sunflower Field (1390, -4525)
+          if (ownPt(1390, -4525)) {
+            const sfHeads = [];
+            for (let r = 0; r < 5; r++)
+              for (let cl = 0; cl < 7; cl++) {
+                const sx = 1372 + cl * 5.6 + RR(-0.7, 0.7);
+                const sz = -4540 + r * 5.8 + RR(-0.7, 0.7);
+                const sy = heightAt(sx, sz);
+                B.stem.add(MW(sx, sy + 1.25, sz, 0.16, 2.5, 0.16), "#4f9b33");
+                const head = new THREE.Group();
+                head.position.set(sx, sy + 2.55, sz);
+                const ring = new THREE.Mesh(GEO.cyl12, vmat("#f7c828"));
+                ring.rotation.x = Math.PI / 2;
+                ring.scale.set(0.68, 0.14, 0.68);
+                const core = new THREE.Mesh(GEO.cyl12, vmat("#4d3018"));
+                core.rotation.x = Math.PI / 2;
+                core.scale.set(0.36, 0.2, 0.36);
+                head.add(ring, core);
+                G.add(head);
+                sfHeads.push(head);
+              }
+            c.anims.push(() => {
+              const targetYaw = Math.atan2(sunDir.x, sunDir.z);
+              for (const h of sfHeads) {
+                h.rotation.y = targetYaw;
+                h.rotation.x = -0.35;
+              }
+            });
+          }
+
+          // Pumpkin Patch (1315, -4505)
+          if (ownPt(1315, -4505)) {
+            for (let k = 0; k < 22; k++) {
+              const px = 1296 + RR(0, 38),
+                pz = -4518 + RR(0, 26);
+              if (roadNear(px, pz).d < HALF + 3) continue;
+              const py = heightAt(px, pz);
+              const sc = RR(0.55, 1.05);
+              B.sph.add(MW(px, py + sc * 0.52, pz, sc * 1.15, sc * 0.85, sc * 1.15), pick(["#eb7322", "#f4972c", "#e05c1c"]));
+              B.stem.add(MW(px, py + sc * 0.98, pz, 0.12, 0.28, 0.12), "#477829");
+              if (k % 3 === 0) B.blob.add(MW(px + 0.6, py + 0.22, pz + 0.4, 0.8, 0.35, 0.8), "#4c9638");
+            }
+          }
+        }
+
+        // 9. The Orchard Gardens (1680, -4325)
+        if (ownPt(1680, -4325)) {
+          const fruitCols = ["#e83c2e", "#f29d2c", "#f0c935"];
+          for (let r = 0; r < 4; r++)
+            for (let cl = 0; cl < 5; cl++) {
+              const tx = 1648 + cl * 16 + (r % 2) * 3,
+                tz = -4352 + r * 16;
+              if (roadNear(tx, tz).d < HALF + 5) continue;
+              const ty = heightAt(tx, tz);
+              B.trunk.add(MW(tx, ty + 1.9, tz, 0.65, 3.8, 0.65), "#764d32");
+              B.blob.add(MW(tx, ty + 4.8, tz, 3.1, 2.7, 3.1, cl + r), "#4ba843");
+              const fc = fruitCols[(r + cl) % 3];
+              for (let f = 0; f < 6; f++) {
+                const fa = (f / 6) * 6.28;
+                B.fl.add(MW(tx + Math.cos(fa) * 2.3, ty + 4.2 + (f % 2) * 0.9, tz + Math.sin(fa) * 2.3, 0.34, 0.34, 0.34), fc);
+              }
+              colCircle(tx, tz, 0.8);
+              if (r === 1 && cl === 2) {
+                // Woven fruit baskets & harvest ladder
+                B.pot.add(MW(tx + 2.2, ty + 0.5, tz + 1.4, 0.9, 0.8, 0.9), "#b9844c");
+                B.fl.add(MW(tx + 2.2, ty + 0.95, tz + 1.4, 0.45, 0.35, 0.45), "#e83c2e");
+                B.box.add(MWq(tx + 1.1, ty + 2.1, tz, 0.85, 4.0, 0.14, 0.25, 0, -0.35), "#9e6b3d");
+              }
+            }
+          // Kitchen Vegetable Garden Beds (Cabbages & Carrots)
+          for (let bed = 0; bed < 3; bed++) {
+            const bx = 1642 + bed * 12, bz = -4290, by = heightAt(bx, bz);
+            B.box.add(MW(bx, by + 0.22, bz, 8.5, 0.45, 3.6), "#6d482d");
+            for (let k = -3; k <= 3; k++) {
+              B.blob.add(MW(bx + k * 1.1, by + 0.55, bz - 0.7, 0.48, 0.4, 0.48), "#6ec24f");
+              B.tulip.add(MW(bx + k * 1.1, by + 0.58, bz + 0.7, 0.35, 0.5, 0.35), "#549e38");
+            }
+          }
+          worldCoin(c, 1680, heightAt(1680, -4325) + 1.8, -4325, 3);
+        }
+
+        // 10. The Forgotten Farm (1265, -4245)
+        if (ownPt(1265, -4245)) {
+          const fy = heightAt(1265, -4245);
+          // Leaning weathered timber barn draped in climbing green ivy
+          B.box.add(MWq(1254, fy + 4.0, -4248, 10, 8, 13, 0, 0.35, 0.08), "#8f7d68");
+          B.roof.add(MWq(1254, fy + 9.6, -4248, 8.8, 4.2, 11.4, 0, 0.35, 0.08), "#564a42");
+          for (let iv = 0; iv < 8; iv++) {
+            B.blob.add(MW(1250 + RR(-2, 6), fy + RR(1.5, 8.5), -4243 + RR(-5, 2), RR(1.1, 2.0), RR(1.0, 1.8), RR(1.0, 1.8)), pick(["#3f8c3a", "#52a346", "#317331"]));
+          }
+          colBox(1254, -4248, Math.cos(0.35), -Math.sin(0.35), 5.3, 6.8, fy + 12);
+          // Mossy Stone Well & buried gold stash
+          well(1269, heightAt(1269, -4240), -4240);
+          worldCoin(c, 1265, fy + 1.9, -4245, 5);
+        }
+
+        // 11. The Riverside Village (1750, -4755)
+        if (ownPt(1750, -4755)) {
+          const vy = heightAt(1750, -4755);
+          // Cobblestone Fountain Plaza + animated water jet
+          B.cyl.add(MW(1750, vy + 0.45, -4755, 4.8, 0.9, 4.8), "#d5ccb6");
+          B.cyl.add(MW(1750, vy + 0.88, -4755, 4.0, 0.16, 4.0), "#5cc9cf");
+          B.cyl.add(MW(1750, vy + 1.7, -4755, 0.9, 2.2, 0.9), "#bfb49d");
+          colCircle(1750, -4755, 5.0, vy + 5);
+          const spGeo = new THREE.SphereGeometry(0.45, 8, 6);
+          const spout = new THREE.Mesh(spGeo, vmat("#c6f8ff"));
+          spout.userData.ownGeo = true;
+          G.add(spout);
+          c.anims.push((dt, t) => {
+            spout.position.set(1750, vy + 3.2 + Math.abs(Math.sin(t * 3.8)) * 1.4, -4755);
+            spout.scale.setScalar(0.85 + Math.sin(t * 7.6) * 0.25);
+          });
+          // Village Signpost + Cottages + Craft/Flower Stalls
+          setFR(1750, vy, -4755, 1, 0);
+          signpost(10, -8);
+          const cottages = [
+            { x: 1715, z: -4736, w: 9, d: 8, h: 6.2, yaw: 0.18, wall: "#f5ebd5", roof: "#d6452f", stall: false },
+            { x: 1742, z: -4786, w: 10, d: 8.5, h: 6.8, yaw: -0.1, wall: "#f4d7cf", roof: "#5c4232", stall: true, awn: "#d6452f" },
+            { x: 1778, z: -4729, w: 8.5, d: 8, h: 6.0, yaw: 0.25, wall: "#d9ead9", roof: "#1f9a8a", stall: true, awn: "#f2c230" },
+            { x: 1794, z: -4780, w: 9.5, d: 8.5, h: 6.5, yaw: -0.3, wall: "#fbf6e6", roof: "#c95b38", stall: false },
+            { x: 1720, z: -4792, w: 8, d: 7.5, h: 5.8, yaw: 0.4, wall: "#dbe6f4", roof: "#5b5169", stall: false },
+          ];
+          for (const ct of cottages) {
+            const chy = heightAt(ct.x, ct.z);
+            B.box.add(MW(ct.x, chy + ct.h * 0.5, ct.z, ct.w, ct.h, ct.d, ct.yaw), ct.wall);
+            B.roof.add(MW(ct.x, chy + ct.h + 2.1, ct.z, ct.w * 0.88, 4.0, ct.d * 0.88, ct.yaw), ct.roof);
+            B.box.add(MW(ct.x + ct.w * 0.25, chy + ct.h + 3.0, ct.z - ct.d * 0.2, 1.1, 2.4, 1.1), "#9a7c66");
+            B.win.add(MW(ct.x + Math.sin(ct.yaw) * (ct.d * 0.5 + 0.08), chy + ct.h * 0.56, ct.z + Math.cos(ct.yaw) * (ct.d * 0.5 + 0.08), 2.4, 1.6, 0.2, ct.yaw), "#ffe49e");
+            if (ct.stall) {
+              const ax = ct.x + Math.sin(ct.yaw) * (ct.d * 0.5 + 1.8),
+                az = ct.z + Math.cos(ct.yaw) * (ct.d * 0.5 + 1.8);
+              B.box.add(MW(ax, chy + 2.8, az, 4.6, 0.28, 2.8, ct.yaw), ct.awn);
+              B.box.add(MW(ax, chy + 0.65, az, 4.2, 1.2, 1.6, ct.yaw), "#a06a3f");
+              for (let fl = -1; fl <= 1; fl++)
+                B.fl.add(MW(ax + Math.cos(ct.yaw) * fl * 1.1, chy + 1.45, az - Math.sin(ct.yaw) * fl * 1.1, 0.55, 0.45, 0.55), pick(FLOWER_COLS));
+            }
+            // Hanging street lantern outside cottage
+            const lx = ct.x + Math.sin(ct.yaw) * (ct.d * 0.5 + 2.8),
+              lz = ct.z + Math.cos(ct.yaw) * (ct.d * 0.5 + 2.8);
+            B.box.add(MW(lx, chy + 2.2, lz, 0.22, 4.4, 0.22), DARK);
+            B.lamp.add(MW(lx, chy + 4.3, lz, 0.5, 0.6, 0.5), "#ffe59e");
+            colBox(ct.x, ct.z, Math.cos(ct.yaw), -Math.sin(ct.yaw), ct.w * 0.54, ct.d * 0.54, chy + ct.h + 4);
+          }
+          worldCoin(c, 1758, vy + 1.8, -4755, 2);
+        }
+
+        // 12. Flower Meadows Wildflower Explosion & Butterflies (2110, -4560)
+        if (!lite && ownPt(2110, -4560)) {
+          for (let k = 0; k < 55; k++) {
+            const fx = 2110 + RR(-62, 62),
+              fz = -4560 + RR(-62, 62);
+            if (roadNear(fx, fz).d < HALF + 3 || glWaterSample(fx, fz).edge < 2.2) continue;
+            flowerAt(fx, fz, RR(0.95, 1.45), pick(["#f45e7b", "#a982e8", "#f7cc3b", "#fbf8ef", "#ff8e53"]));
+          }
+          worldCoin(c, 2110, heightAt(2110, -4560) + 1.8, -4560, 3);
+        }
+
+        // 13. Animated Countryside NPCs (GL_NPCS)
+        for (const npc of GL_NPCS) {
+          if (!ownPt(npc.x, npc.z)) continue;
+          const ny = groundAt(npc.x, npc.z);
+          const ng = new THREE.Group();
+          ng.position.set(npc.x, ny, npc.z);
+          ng.rotation.y = npc.yaw;
+          const legL = outlined(new THREE.Mesh(GEO.box, vmat(npc.pants)), 0.03);
+          legL.scale.set(0.32, 0.9, 0.34);
+          legL.position.set(-0.22, 0.45, 0);
+          const legR = outlined(new THREE.Mesh(GEO.box, vmat(npc.pants)), 0.03);
+          legR.scale.set(0.32, 0.9, 0.34);
+          legR.position.set(0.22, 0.45, 0);
+          const torso = outlined(new THREE.Mesh(GEO.box, vmat(npc.shirt)), 0.035);
+          torso.scale.set(0.86, 1.05, 0.52);
+          torso.position.y = 1.4;
+          const armL = outlined(new THREE.Mesh(GEO.box, vmat(npc.shirt)), 0.03);
+          armL.scale.set(0.26, 0.85, 0.26);
+          armL.position.set(-0.58, 1.42, 0);
+          const armR = outlined(new THREE.Mesh(GEO.box, vmat(npc.shirt)), 0.03);
+          armR.scale.set(0.26, 0.85, 0.26);
+          armR.position.set(0.58, 1.42, 0);
+          const head = outlined(new THREE.Mesh(GEO.sph, vmat("#f3cbab")), 0.03);
+          head.scale.set(0.38, 0.38, 0.38);
+          head.position.y = 2.25;
+          const hatBrim = outlined(new THREE.Mesh(GEO.cyl12, vmat(npc.hat)), 0.03);
+          hatBrim.scale.set(0.62, 0.1, 0.62);
+          hatBrim.position.y = 2.52;
+          const hatTop = outlined(new THREE.Mesh(GEO.cyl12, vmat(npc.hat)), 0.03);
+          hatTop.scale.set(0.36, 0.34, 0.36);
+          hatTop.position.y = 2.7;
+          ng.add(legL, legR, torso, armL, armR, head, hatBrim, hatTop);
+          G.add(ng);
+          const baseYaw = npc.yaw;
+          c.anims.push((dt, t) => {
+            const wave = Math.sin(t * 2.3 + npc.x * 0.1);
+            armR.rotation.x = -0.35 + wave * 0.35;
+            armL.rotation.x = -wave * 0.18;
+            ng.rotation.y = baseYaw + Math.sin(t * 0.6 + npc.z) * 0.25;
+            ng.position.y = ny + Math.abs(Math.sin(t * 1.8 + npc.x)) * 0.06;
+          });
+          c.glNpcs.push({ npc, g: ng });
+          colCircle(npc.x, npc.z, 0.8, ny + 3.2);
+        }
+
+        // 14. Countryside Oaks, Bushes, Mossy Rocks & Wildflowers (avoiding roads, rivers, farms, village)
+        if (!lite) {
+          for (let gz = 0; gz < CH; gz += 14) {
+            for (let gx = 0; gx < CH; gx += 14) {
+              const x = x0 + gx + RR(0, 14),
+                z = z0 + gz + RR(0, 14);
+              const gl = greenlandsM(x, z);
+              if (gl < 0.38) continue;
+              if (glRoadSample(x, z).d < HALF + 4.5) continue;
+              const wq = glWaterSample(x, z);
+              if (wq.edge < 2.4) continue;
+              if (glBridgeDeckAt(x, z) > -1e8) continue;
+              // Skip inside core farm crop plots, village square, and Windmill Hill crest
+              if (Math.hypot(x - 1750, z + 4755) < 58) continue;
+              if (Math.hypot(x - 1480, z + 4960) < 55) continue;
+              if (Math.hypot(x - 1320, z + 4580) < 105) continue;
+              if (Math.hypot(x - 1680, z + 4325) < 62) continue;
+              if (Math.hypot(x - 1260, z + 4245) < 35) continue;
+              const h = heightAt(x, z);
+              if (h < GL_RIVER_Y + 0.4) continue;
+              const sl = Math.abs(heightAt(x + 2, z) - h) + Math.abs(heightAt(x, z + 2) - h);
+              const r = rand();
+              if (sl > 2.8 || h > 34) {
+                if (r < 0.35) wRock(x, h, z, RR(1.2, 2.8));
+                else if (r < 0.48) wPine(x, h, z, RR(0.85, 1.3));
+                continue;
+              }
+              if (wq.edge < 6.5 && r < 0.28) {
+                reeds(x, Math.max(h, wq.wy - 0.1), z);
+              } else if (r < 0.12) {
+                wTree(x, h, z, RR(0.9, 1.3), false);
+              } else if (r < 0.2) {
+                wBush(x, h, z, pick(["#4fb345", "#65c251", "#3e993b"]));
+              } else if (r < 0.42) {
+                flowerAt(x, z, RR(0.8, 1.2), pick(["#f7cc3b", "#f45e7b", "#a982e8", "#fbf8ef"]));
+              }
+            }
+          }
+        }
+      }
+
       function buildChunk(cx, cz, lite = false) {
         const c = {
           cx,
@@ -8139,6 +10049,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           pois: [],
           shrines: [],
           lorePosts: [],
+          glNpcs: [],
         };
         CC = c;
         rand = mulberry32(
@@ -8153,6 +10064,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         RIB = new Map();
         const runs = buildRoads(c);
         flushRibbons();
+        buildGreenlandsChunk(c, lite);
         if (!lite) {
           for (const r of runs) roadside(c, r);
           scatter(c);
@@ -8692,6 +10604,14 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         seaMat.uniforms.uDark.value = Math.max(env.glow * 0.75, ENV.rain * 0.3, ENV.snow * 0.14);
         seaMat.uniforms.uIce.value = isDream ? 0 : Math.max(sIce, ENV.snowAccum * 0.85);
         seaMat.uniforms.uDream.value = dreamAmt;
+        GL_WATER_UNIFORMS.uRain.value = ENV.rain;
+        GL_WATER_UNIFORMS.uGust.value = ENV.gust;
+        GL_WATER_UNIFORMS.uSkyHor.value.copy(env.hor);
+        GL_WATER_UNIFORMS.uRainbowVis.value = isMuseum
+          ? 0
+          : clamp((1 - env.glow * 1.15) * (0.68 + ENV.rain * 0.35 + (ENV.hour >= 6 && ENV.hour <= 17.5 ? 0.3 : 0)) * (1 - ENV.snow * 0.65), 0, 1);
+        const glMornT = ENV.hour >= 5 && ENV.hour <= 9.8 ? Math.sin(clamp((ENV.hour - 5) / 4.8, 0, 1) * Math.PI) : 0;
+        GL_WATER_UNIFORMS.uMistVis.value = isMuseum ? 0 : clamp(0.18 + glMornT * 0.45 + ENV.rain * 0.25, 0.12, 0.72);
         outlineMat.uniforms.uFog.value.copy(env.hor);
         outlineMat.uniforms.uFogNear.value = scene.fog.near;
         outlineMat.uniforms.uFogFar.value = scene.fog.far;
@@ -9607,6 +11527,29 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         A.windG.gain.value = 0;
         ws.connect(wf).connect(A.windG).connect(A.master);
         ws.start();
+        // Greenlands flowing river & cascading waterfall ambient water
+        const rvs = C.createBufferSource();
+        rvs.buffer = A.noise;
+        rvs.loop = true;
+        const rvf = C.createBiquadFilter();
+        rvf.type = "bandpass";
+        rvf.frequency.value = 680;
+        rvf.Q.value = 0.65;
+        A.riverG = C.createGain();
+        A.riverG.gain.value = 0;
+        rvs.connect(rvf).connect(A.riverG).connect(A.master);
+        rvs.start();
+        const wfs = C.createBufferSource();
+        wfs.buffer = A.noise;
+        wfs.loop = true;
+        const wff = C.createBiquadFilter();
+        wff.type = "lowpass";
+        wff.frequency.value = 920;
+        wff.Q.value = 0.7;
+        A.fallG = C.createGain();
+        A.fallG.gain.value = 0;
+        wfs.connect(wff).connect(A.fallG).connect(A.master);
+        wfs.start();
         A.next = C.currentTime + 0.1;
         setInterval(schedule, 25);
       }
@@ -9644,6 +11587,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         field: [0, 2, 4, 5, 7, 9, 11],
         meadow: [0, 2, 4, 7, 9, 12, 14],
         grove: [0, 2, 4, 7, 9, 12, 14],
+        greenlands: [0, 2, 4, 7, 9, 12, 14],
         lake: [0, 2, 4, 6, 7, 9, 11],
         forest: [0, 2, 3, 5, 7, 8, 10],
         mountain: [0, 2, 5, 7, 9, 12, 14],
@@ -9827,8 +11771,8 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
               if (A.band === 0)
                 for (const n of ch) chordVoice(tt, song.root + n, sd * 2, 0.55);
             }
-            // acoustic guitar gentle pluck arpeggios (autumn adds wistful ninth shimmer)
-            if (layerOn("guitar") && st % 4 === 2) {
+            // acoustic guitar gentle pluck arpeggios (autumn & Greenlands countryside accents)
+            if (layerOn("guitar") && (st % 4 === 2 || (d.biome === "greenlands" && st % 4 === 0))) {
               const gn = ch[(st / 2 + bar) % ch.length];
               tone("triangle", mtof(song.root + gn), tt, sd * 1.8, {
                 a: 0.004, peak: 0.045 * (1 - d.snow * 0.35), dec: 0.22, sus: 0.08, rel: 0.14, lp: 1900,
@@ -9847,8 +11791,8 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
                 a: 0.003, peak: 0.044 * clamp(d.speed + chalBoost, 0.15, 1.15), dec: 0.14, sus: 0, rel: 0.1,
               });
             }
-            // airy flute melody when flying, serene groves, spring, Dream Realm, or emotional story beats
-            if (layerOn("flute") && (d.fly > 0.18 || d.biome === "grove" || d.storyBoost > 0.2 || d.season === 0 || (d.dream || 0) > 0.3) && (st === 2 || st === 8 || st === 12) && Math.random() < 0.48) {
+            // airy flute melody when flying, serene groves, Greenlands, spring, Dream Realm, or emotional story beats
+            if (layerOn("flute") && (d.fly > 0.18 || d.biome === "grove" || d.biome === "greenlands" || d.storyBoost > 0.2 || d.season === 0 || (d.dream || 0) > 0.3) && (st === 2 || st === 8 || st === 12) && Math.random() < 0.48) {
               const sc = BIOME_SCALES[d.biome] || MAJ;
               const fn = sc[Math.floor(Math.random() * sc.length)];
               tone("sine", mtof(song.root + 12 + fn), tt, sd * 3.4, {
@@ -10376,6 +12320,10 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           game.minimap = !game.minimap;
           $("minimap").style.display = game.minimap ? "" : "none";
         }
+        if (k === "z") {
+          if (typeof toggleAtlas === "function") toggleAtlas();
+          return;
+        }
       });
       addEventListener("keyup", (e) => {
         keys[e.key.toLowerCase()] = false;
@@ -10617,6 +12565,12 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       if ($("tSummon")) $("tSummon").onclick = () => typeof toggleSummon === "function" && toggleSummon();
       if ($("tMuseum")) $("tMuseum").onclick = () => { if (typeof museumState !== "undefined") (museumState.active ? exitMuseum() : enterMuseum()); };
       if ($("tPhoto")) $("tPhoto").onclick = () => typeof captureAlbumPhoto === "function" && captureAlbumPhoto("", "", false);
+      if ($("tAtlas")) $("tAtlas").onclick = () => typeof toggleAtlas === "function" && toggleAtlas();
+      if ($("atlasBtn")) $("atlasBtn").onclick = () => typeof toggleAtlas === "function" && toggleAtlas();
+      if ($("atlasClose")) $("atlasClose").onclick = () => typeof closeModals === "function" && closeModals();
+      if ($("atlasClearGpsBtn")) $("atlasClearGpsBtn").onclick = () => typeof clearGpsTarget === "function" && clearGpsTarget();
+      if ($("gpsClearBtn")) $("gpsClearBtn").onclick = () => typeof clearGpsTarget === "function" && clearGpsTarget();
+      if ($("minimap")) $("minimap").onclick = () => typeof toggleAtlas === "function" && toggleAtlas();
       if ($("museumBtn")) $("museumBtn").onclick = () => { if (typeof museumState !== "undefined") (museumState.active ? exitMuseum() : enterMuseum()); };
       if ($("titleBadge")) $("titleBadge").onclick = () => typeof toggleJournal === "function" && toggleJournal("titles");
       if ($("musArrBtn")) $("musArrBtn").onclick = () => typeof setMuseumArrangement === "function" && setMuseumArrangement();
@@ -10842,8 +12796,33 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           ["Salt Shore", "塩の岸", "Wade slowly"],
           ["Mirror Water", "鏡の水", "Two skies for the price of one"],
         ],
+        greenlands: [
+          ["Emerald Plains", "エメラルドの平原", "Sunlit pastures, gentle breezes & country lanes"],
+          ["The Enchanted Greenlands", "魔法の緑野", "Waterfalls, windmills, farms & crystal rivers"],
+        ],
       };
       function regionAt(x, z) {
+        if (greenlandsM(x, z) > 0.42) {
+          let nearLm = null,
+            nearD = 1e9;
+          for (const lm of GL_LANDMARKS) {
+            const ld = Math.hypot(x - lm.x, z - lm.z);
+            if (ld < Math.max(lm.r * 1.45, 95) && ld < nearD) {
+              nearD = ld;
+              nearLm = lm;
+            }
+          }
+          if (nearLm) {
+            return { id: "gl_" + nearLm.id, name: nearLm.name, jp: nearLm.jp, sub: nearLm.sub, b: "greenlands" };
+          }
+          return {
+            id: "gl_emerald_plains",
+            name: "The Enchanted Greenlands",
+            jp: "魔法の緑野",
+            sub: "Waterfalls, green plains, farms & gentle rivers",
+            b: "greenlands",
+          };
+        }
         const s = sampleWorld(x, z);
         let b = "field";
         if (s.h < WATER_Y + 0.2 && s.rd > HALF + SH) b = "lake";
@@ -11635,12 +13614,14 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         a.dir = Math.random() < 0.5 ? 1 : -1;
         if (at) {
           const r = roadNear(at.x, at.z);
-          a.f = r.f;
-          a.i = r.i;
-          a.t = r.f.ax ? at.x : at.z;
-          const c = centerOf(a.f, a.i, a.t);
-          a.side = Math.sign((r.f.ax ? at.z : at.x) - c) || 1;
-          return;
+          if (r.f && !r.f.gl) {
+            a.f = r.f;
+            a.i = r.i;
+            a.t = r.f.ax ? at.x : at.z;
+            const c = centerOf(a.f, a.i, a.t);
+            a.side = Math.sign((r.f.ax ? at.z : at.x) - c) || 1;
+            return;
+          }
         }
         for (let k = 0; k < 20; k++) {
           const f = rpick(FAM),
@@ -14208,6 +16189,13 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
               enterDreamRealm("portal");
               return;
             }
+          }
+        }
+        if (typeof nearestGlNpc === "function") {
+          const npc = nearestGlNpc(9.0);
+          if (npc) {
+            interactGlNpc(npc);
+            return;
           }
         }
         if (game.mode === "drive") {
@@ -17184,6 +19172,8 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         achievementDates: {},
         album: [],
         capturedMilestones: [],
+        greenlandsFound: [],
+        greenlandsNpcMet: [],
         museum: {
           arrangement: "classic",
           favorite: { cat: "cars", id: "rover" },
@@ -18563,6 +20553,8 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           if (Array.isArray(d.takenCoins)) d.takenCoins.forEach((k) => takenCoins.add(k));
           if (Array.isArray(d.discovered)) d.discovered.forEach((k) => discovered.add(k));
           if (Array.isArray(d.visited)) d.visited.forEach((k) => visited.add(k));
+          if (Array.isArray(d.greenlandsFound)) progress.greenlandsFound = d.greenlandsFound;
+          if (Array.isArray(d.greenlandsNpcMet)) progress.greenlandsNpcMet = d.greenlandsNpcMet;
         } catch (_) {}
         for (const id of Object.keys(progress.carUpgrades || {})) rebuildCarModel(id);
         for (const id of Object.keys(progress.aircraftUpgrades || {})) rebuildAircraftModel(id);
@@ -19851,6 +21843,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         $("journalModal").classList.remove("show");
         $("hangarModal").classList.remove("show");
         $("summonModal").classList.remove("show");
+        if ($("atlasModal")) $("atlasModal").classList.remove("show");
         if ($("inspectModal")) $("inspectModal").classList.remove("show");
         if (typeof Preview3D !== "undefined") Preview3D.stopInspect();
         if (sumRevealTimer) {
@@ -19862,6 +21855,401 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         if (sumCountdownTimer) {
           clearInterval(sumCountdownTimer);
           sumCountdownTimer = null;
+        }
+      }
+
+      /* =========================================================
+         PAPER WORLD ATLAS, GPS WAYPOINTS, GREENLANDS NPCS & DISCOVERY
+         ========================================================= */
+      let gpsTarget = null;
+      let atlasMode = "greenlands";
+      let atlasSelectedId = GL_LANDMARKS[0].id;
+      const gpsBeacon = new THREE.Group();
+      {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(4.2, 0.25, 8, 28),
+          new THREE.MeshBasicMaterial({ color: "#d6452f", transparent: true, opacity: 0.85, fog: false }),
+        );
+        ring.rotation.x = Math.PI / 2;
+        const beam = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.45, 1.4, 95, 10, 1, true),
+          new THREE.MeshBasicMaterial({ color: "#f2c230", transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, fog: false }),
+        );
+        beam.position.y = 48;
+        gpsBeacon.add(ring, beam);
+        gpsBeacon.visible = false;
+        scene.add(gpsBeacon);
+      }
+
+      function setGpsTarget(x, z, name, col = "#d6452f", id = "") {
+        gpsTarget = { x, z, name, col, id, arrived: false };
+        const gy = groundAt(x, z);
+        gpsBeacon.position.set(x, gy + 0.8, z);
+        gpsBeacon.visible = true;
+        const hud = $("gpsHud");
+        if (hud) {
+          $("gpsName").textContent = name;
+          $("gpsDist").textContent = `${Math.round(Math.hypot(x - car.x, z - car.z))}m away`;
+          hud.classList.add("show");
+        }
+        toast(`🧭 GPS set: ${name}`);
+        if ($("atlasModal")?.classList.contains("show")) renderAtlas();
+      }
+      function clearGpsTarget() {
+        gpsTarget = null;
+        gpsBeacon.visible = false;
+        const hud = $("gpsHud");
+        if (hud) hud.classList.remove("show");
+        if ($("atlasModal")?.classList.contains("show")) renderAtlas();
+      }
+      function renderAtlas() {
+        const cv = $("atlasCanvas");
+        if (!cv) return;
+        const ctx = cv.getContext("2d");
+        const W = cv.width,
+          H = cv.height;
+        const isGl = atlasMode === "greenlands";
+        const minX = isGl ? 680 : -2600,
+          maxX = isGl ? 2560 : 3200;
+        const minZ = isGl ? -5560 : -7200,
+          maxZ = isGl ? -3960 : -2400;
+        const toX = (x) => ((x - minX) / (maxX - minX)) * (W - 44) + 22;
+        const toY = (z) => ((z - minZ) / (maxZ - minZ)) * (H - 44) + 22;
+        const fromPt = (px, py) => ({
+          x: minX + ((px - 22) / (W - 44)) * (maxX - minX),
+          z: minZ + ((py - 22) / (H - 44)) * (maxZ - minZ),
+        });
+
+        // Parchment watercolor backdrop
+        ctx.fillStyle = "#f7f1e1";
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = isGl ? "rgba(130, 206, 112, 0.24)" : "rgba(191, 224, 122, 0.22)";
+        ctx.fillRect(14, 14, W - 28, H - 28);
+
+        // Cartographic grid
+        ctx.strokeStyle = "rgba(31, 29, 43, 0.08)";
+        ctx.lineWidth = 1;
+        for (let gx = 60; gx < W - 20; gx += 75) {
+          ctx.beginPath();
+          ctx.moveTo(gx, 14);
+          ctx.lineTo(gx, H - 14);
+          ctx.stroke();
+        }
+        for (let gy = 60; gy < H - 20; gy += 75) {
+          ctx.beginPath();
+          ctx.moveTo(14, gy);
+          ctx.lineTo(W - 14, gy);
+          ctx.stroke();
+        }
+
+        // World mode: show existing town & Greenlands boundary
+        if (!isGl) {
+          ctx.fillStyle = "rgba(240, 201, 160, 0.45)";
+          ctx.beginPath();
+          ctx.arc(toX(0), toY(-5560), 34, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#4d455f";
+          ctx.font = "700 11px 'DM Sans',sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Origin Town", toX(0), toY(-5560) + 46);
+
+          // Highlight Enchanted Greenlands ring
+          const grx = (GL_R / (maxX - minX)) * (W - 44);
+          ctx.fillStyle = "rgba(116, 204, 108, 0.34)";
+          ctx.strokeStyle = "#1f9a8a";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(toX(GL_CX), toY(GL_CZ), grx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Greenlands watercolor sub-biome washes
+          const wash = (x, z, r, col) => {
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.arc(toX(x), toY(z), (r / (maxX - minX)) * (W - 44), 0, Math.PI * 2);
+            ctx.fill();
+          };
+          wash(2075, -5365, 220, "rgba(122, 150, 140, 0.35)");
+          wash(1320, -4580, 175, "rgba(242, 194, 48, 0.32)");
+          wash(2110, -4560, 155, "rgba(232, 114, 168, 0.28)");
+          wash(1680, -4325, 110, "rgba(124, 194, 66, 0.28)");
+          wash(1480, -4960, 105, "rgba(170, 214, 128, 0.35)");
+        }
+
+        // Rivers & Ponds
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        for (const rv of GL_RIVERS) {
+          ctx.strokeStyle = "#48c9d4";
+          ctx.lineWidth = isGl ? 9 : 4;
+          ctx.beginPath();
+          rv.pts.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(toX(pt[0]), toY(pt[1]));
+            else ctx.lineTo(toX(pt[0]), toY(pt[1]));
+          });
+          ctx.stroke();
+        }
+        for (const p of GL_PONDS) {
+          ctx.fillStyle = "#3cbac7";
+          ctx.strokeStyle = "#1f1d2b";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.ellipse(
+            toX(p.x),
+            toY(p.z),
+            Math.max(4, (p.rx / (maxX - minX)) * (W - 44)),
+            Math.max(4, (p.rz / (maxZ - minZ)) * (H - 44)),
+            0,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Countryside Roads
+        for (const rd of GL_ROADS) {
+          ctx.strokeStyle = rd.style === "dirt" ? "#b98e57" : "#49435c";
+          ctx.lineWidth = isGl ? 3.5 : 1.8;
+          ctx.setLineDash(rd.style === "dirt" ? [5, 4] : []);
+          ctx.beginPath();
+          rd.pts.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(toX(pt[0]), toY(pt[1]));
+            else ctx.lineTo(toX(pt[0]), toY(pt[1]));
+          });
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // Western Gateway Connector on World Map
+        if (!isGl) {
+          ctx.strokeStyle = "#49435c";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(toX(0), toY(-4725.5));
+          ctx.lineTo(toX(700), toY(-4725.5));
+          ctx.stroke();
+        }
+
+        // Active GPS Line
+        if (gpsTarget) {
+          ctx.strokeStyle = "#d6452f";
+          ctx.lineWidth = 2.4;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          ctx.moveTo(toX(car.x), toY(car.z));
+          ctx.lineTo(toX(gpsTarget.x), toY(gpsTarget.z));
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // All 10 Greenlands Landmarks
+        const foundSet = new Set(progress.greenlandsFound || []);
+        for (const lm of GL_LANDMARKS) {
+          const lx = toX(lm.x),
+            ly = toY(lm.z);
+          const isSel = lm.id === atlasSelectedId;
+          const isFound = foundSet.has(lm.id);
+          if (isSel) {
+            ctx.strokeStyle = "#d6452f";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(lx, ly, isGl ? 13 : 9, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.fillStyle = isFound ? "#f2c230" : lm.col;
+          ctx.strokeStyle = "#1f1d2b";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(lx, ly, isGl ? 7.5 : 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          if (isGl) {
+            ctx.fillStyle = "#1f1d2b";
+            ctx.font = `${isSel ? "700" : "600"} 10.5px 'DM Sans',sans-serif`;
+            ctx.textAlign = "center";
+            ctx.fillText(lm.name, lx, ly - 12);
+          }
+        }
+
+        // Player arrow
+        const px = toX(car.x),
+          py = toY(car.z);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(-car.heading);
+        ctx.fillStyle = "#d6452f";
+        ctx.strokeStyle = "#fbf8ef";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(7, 7);
+        ctx.lineTo(0, 3);
+        ctx.lineTo(-7, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Compass rose
+        ctx.strokeStyle = "#1f1d2b";
+        ctx.fillStyle = "#1f1d2b";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(W - 42, 42, 16, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.font = "700 11px 'DM Sans',sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("N", W - 42, 23);
+
+        // Ink border frame
+        ctx.strokeStyle = "#1f1d2b";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(14, 14, W - 28, H - 28);
+
+        cv.onclick = (ev) => {
+          const rect = cv.getBoundingClientRect();
+          const cx = ((ev.clientX - rect.left) / rect.width) * W;
+          const cy = ((ev.clientY - rect.top) / rect.height) * H;
+          let best = null,
+            bestD = 36;
+          for (const lm of GL_LANDMARKS) {
+            const d = Math.hypot(cx - toX(lm.x), cy - toY(lm.z));
+            if (d < bestD) {
+              bestD = d;
+              best = lm;
+            }
+          }
+          if (best) {
+            atlasSelectedId = best.id;
+            setGpsTarget(best.x, best.z, best.name, best.col, best.id);
+          } else {
+            const pt = fromPt(cx, cy);
+            setGpsTarget(pt.x, pt.z, "Custom Waypoint", "#d6452f");
+          }
+        };
+
+        // Update Sidebar List & Detail
+        const foundCount = (progress.greenlandsFound || []).length;
+        if ($("atlasListHead"))
+          $("atlasListHead").textContent = `Greenlands Landmarks (${foundCount}/${GL_LANDMARKS.length} Discovered)`;
+        if ($("atlasModeGreenBtn")) $("atlasModeGreenBtn").classList.toggle("on", atlasMode === "greenlands");
+        if ($("atlasModeWorldBtn")) $("atlasModeWorldBtn").classList.toggle("on", atlasMode === "world");
+        const listEl = $("atlasList");
+        if (listEl) {
+          listEl.innerHTML = GL_LANDMARKS.map((lm) => {
+            const dist = Math.round(Math.hypot(car.x - lm.x, car.z - lm.z));
+            const found = foundSet.has(lm.id);
+            const active = lm.id === atlasSelectedId;
+            return `<div class="atlas-item${active ? " active" : ""}${found ? " found" : ""}" data-glid="${lm.id}">
+              <span>${lm.icon} <b>${lm.name}</b><br><small style="opacity:.7">${lm.cat} · ${dist}m</small></span>
+              <span class="tiny" style="color:${found ? "var(--teal)" : "#8c8499"}">${found ? "✦ FOUND" : "OPEN"}</span>
+            </div>`;
+          }).join("");
+          listEl.querySelectorAll("[data-glid]").forEach((el) => {
+            el.onclick = () => {
+              atlasSelectedId = el.dataset.glid;
+              renderAtlas();
+            };
+          });
+        }
+        const sel = GL_LANDMARKS.find((l) => l.id === atlasSelectedId) || GL_LANDMARKS[0];
+        if ($("atlasSelName")) $("atlasSelName").textContent = `${sel.icon} ${sel.name} · ${sel.jp}`;
+        if ($("atlasSelDesc")) $("atlasSelDesc").textContent = sel.desc;
+        if ($("atlasModeGreenBtn"))
+          $("atlasModeGreenBtn").onclick = () => {
+            atlasMode = "greenlands";
+            renderAtlas();
+          };
+        if ($("atlasModeWorldBtn"))
+          $("atlasModeWorldBtn").onclick = () => {
+            atlasMode = "world";
+            renderAtlas();
+          };
+        if ($("atlasSnapWorldBtn"))
+          $("atlasSnapWorldBtn").onclick = () => {
+            atlasMode = atlasMode === "greenlands" ? "world" : "greenlands";
+            renderAtlas();
+          };
+        if ($("atlasSetGpsBtn"))
+          $("atlasSetGpsBtn").onclick = () => setGpsTarget(sel.x, sel.z, sel.name, sel.col, sel.id);
+      }
+      function toggleAtlas() {
+        const m = $("atlasModal");
+        if (!m) return;
+        const willOpen = !m.classList.contains("show");
+        closeModals();
+        if (willOpen) {
+          m.classList.add("show");
+          renderAtlas();
+        }
+      }
+
+      function nearestGlNpc(maxDist = 8.5) {
+        let best = null,
+          bestD = maxDist;
+        for (const c of chunks.values()) {
+          if (!c.glNpcs) continue;
+          for (const rec of c.glNpcs) {
+            const d = Math.hypot(car.x - rec.npc.x, car.z - rec.npc.z);
+            if (d < bestD) {
+              bestD = d;
+              best = rec.npc;
+            }
+          }
+        }
+        return best;
+      }
+      function interactGlNpc(npc) {
+        if (!npc) return;
+        if (!Array.isArray(progress.greenlandsNpcMet)) progress.greenlandsNpcMet = [];
+        const first = !progress.greenlandsNpcMet.includes(npc.id);
+        let suffix = "";
+        if (first) {
+          progress.greenlandsNpcMet.push(npc.id);
+          awardGold(npc.giftGold, npc.name);
+          awardXP(20, npc.name);
+          if (npc.mat && typeof awardMaterial === "function") awardMaterial(npc.mat, 1, false);
+          recordChime();
+          spawnBurst(carPos, "#f2c230", 24);
+          saveProgress();
+          suffix = ` (+${npc.giftGold} Gold · +20 XP)`;
+        }
+        showTip(`🌾 ${npc.name}`, npc.role + suffix, npc.line, 5600);
+      }
+
+      let _glDiscT = 0;
+      function checkGreenlandsDiscovery(dt) {
+        if ((_glDiscT += dt) < 0.35) return;
+        _glDiscT = 0;
+        if (!game.started || dreamState.active || (typeof museumState !== "undefined" && museumState.active)) return;
+        if (!Array.isArray(progress.greenlandsFound)) progress.greenlandsFound = [];
+        if (greenlandsM(car.x, car.z) <= 0.1) return;
+        for (const lm of GL_LANDMARKS) {
+          if (progress.greenlandsFound.includes(lm.id)) continue;
+          if (Math.hypot(car.x - lm.x, car.z - lm.z) < lm.r) {
+            progress.greenlandsFound.push(lm.id);
+            discovered.add(lm.name);
+            awardGold(lm.gold, lm.name);
+            awardXP(lm.xp, lm.name);
+            recordChime();
+            spawnBurst(carPos, lm.col, 34);
+            updSongbook();
+            checkAchievements();
+            showTip(
+              `✦ Greenlands Discovered (${progress.greenlandsFound.length}/${GL_LANDMARKS.length})`,
+              `${lm.icon} ${lm.name}`,
+              `${lm.desc} (+${lm.gold} Gold · +${lm.xp} XP)`,
+              5200,
+            );
+            if (progress.greenlandsFound.length === GL_LANDMARKS.length) {
+              awardGold(15, "Greenlands Explorer Mastery");
+              if (typeof awardMaterial === "function") awardMaterial("celestial_fragment", 1, true);
+              toast("✦ All 10 Enchanted Greenlands Landmarks Discovered! (+15 Gold)");
+            }
+            saveProgress();
+          }
         }
       }
       function toggleJournal(tab) {
@@ -21863,6 +24251,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       }
       function updateExtras(dt) {
         const t = game.t;
+        if (typeof checkGreenlandsDiscovery === "function") checkGreenlandsDiscovery(dt);
         for (const c of chunks.values()) {
           for (const a of c.anims) a(dt, t);
           if (c.coins) {
@@ -22134,10 +24523,15 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
                   Math.hypot(car.x - eventSystem.pickupPos.x, car.z - eventSystem.pickupPos.z) < 12
                 ) {
                   txt = "E · Step into Paper Mirror Portal";
-                } else if (game.mode === "walk") {
-                  const r = nearestRide();
-                  if (r)
-                    txt = `E · get in the ${r.p ? (isPlayerCarSkin(r.p.g) ? "car" : "vehicle") : r.a.type === "icecream" ? "ice-cream van" : r.a.type}`;
+                } else {
+                  const glNpc = typeof nearestGlNpc === "function" ? nearestGlNpc(9.0) : null;
+                  if (glNpc) {
+                    txt = `E · Talk to ${glNpc.name} (${glNpc.role})`;
+                  } else if (game.mode === "walk") {
+                    const r = nearestRide();
+                    if (r)
+                      txt = `E · get in the ${r.p ? (isPlayerCarSkin(r.p.g) ? "car" : "vehicle") : r.a.type === "icecream" ? "ice-cream van" : r.a.type}`;
+                  }
                 }
               }
             }
@@ -24109,7 +26503,9 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         if (typeof dreamState !== "undefined" && dreamState.active) {
           return dreamGroundAt(x, z) < DREAM_SEA_Y + 0.15 ? "water" : "grass";
         }
+        if (glBridgeDeckAt(x, z) > -1e8) return "road";
         if (roadNear(x, z).d < HALF + 1) return "road";
+        if (greenlandsM(x, z) > 0.08 && glWaterSample(x, z).edge < 0) return "water";
         const h = heightAt(x, z);
         if (h < WATER_Y - 0.3) return "water";
         const tw = townM(x, z);
@@ -24673,8 +27069,14 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
             } else if (inDream) {
               const dg = dreamGroundAt(x, z);
               c = dg >= DREAM_SEA_Y ? [225, 210, 250] : [132, 168, 224];
-            } else if (roadNear(x, z).d < HALF + 3.5) c = MMC.road;
-            else {
+            } else if (glBridgeDeckAt(x, z) > -1e8) c = MMC.road;
+            else if (greenlandsM(x, z) > 0.28 && glWaterSample(x, z).edge < 0) c = [72, 198, 210];
+            else if (roadNear(x, z).d < HALF + 3.5) c = MMC.road;
+            else if (greenlandsM(x, z) > 0.38) {
+              if (Math.hypot(x - 2110, z + 4560) < 95) c = [235, 165, 205];
+              else if (Math.hypot(x - 1320, z + 4580) < 115) c = [236, 208, 114];
+              else c = [128, 202, 108];
+            } else {
               const b = baseH(x, z),
                 m = mountainM(x, z),
                 tw = townM(x, z);
@@ -24791,6 +27193,24 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           }
           if (activeBeacon.active) {
             dot(activeBeacon.pos.x, activeBeacon.pos.z, "#d6452f", W * 0.04);
+          }
+          for (const lm of GL_LANDMARKS) {
+            const done = Array.isArray(progress.greenlandsFound) && progress.greenlandsFound.includes(lm.id);
+            dot(lm.x, lm.z, done ? "#f2c230" : lm.col, W * 0.028);
+          }
+          if (gpsTarget) {
+            const gx = ((gpsTarget.x - car.x) / dreamScale) * s + W / 2,
+              gy = ((gpsTarget.z - car.z) / dreamScale) * s + W / 2;
+            mmG.save();
+            mmG.strokeStyle = "#d6452f";
+            mmG.lineWidth = W * 0.012;
+            mmG.setLineDash([W * 0.03, W * 0.022]);
+            mmG.beginPath();
+            mmG.moveTo(W / 2, W / 2);
+            mmG.lineTo(gx, gy);
+            mmG.stroke();
+            mmG.restore();
+            dot(gpsTarget.x, gpsTarget.z, "#d6452f", W * 0.038);
           }
         }
         mmG.save();
@@ -25028,6 +27448,40 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           if (A.windG) {
             const windAmt = clamp((glider.on ? 0.032 : 0.008) + Math.abs(car.v) * 0.00045 + ENV.snow * 0.015, 0, 0.055);
             A.windG.gain.setTargetAtTime(game.started ? windAmt : 0.004, A.ctx.currentTime, 0.4);
+          }
+          if (A.riverG && A.fallG) {
+            let rvVol = 0,
+              wfVol = 0;
+            if (game.started && !inMuseumW && !dreamState.active && greenlandsM(car.x, car.z) > 0.05) {
+              const wq = glWaterSample(car.x, car.z);
+              if (wq.edge < 95) rvVol = smooth(95, 4, wq.edge) * 0.036;
+              let minWfD = 1e9;
+              for (const wf of GL_WATERFALLS) {
+                const d = Math.hypot(car.x - wf.x2, car.z - wf.z2);
+                if (d < minWfD) minWfD = d;
+              }
+              if (minWfD < 175) wfVol = smooth(175, 16, minWfD) * 0.068;
+            }
+            A.riverG.gain.setTargetAtTime(rvVol, A.ctx.currentTime, 0.35);
+            A.fallG.gain.setTargetAtTime(wfVol, A.ctx.currentTime, 0.35);
+          }
+        }
+        if (typeof gpsTarget !== "undefined" && gpsTarget && gpsBeacon.visible) {
+          gpsBeacon.rotation.y = t * 1.4;
+          const dx = gpsTarget.x - car.x,
+            dz = gpsTarget.z - car.z,
+            dist = Math.hypot(dx, dz);
+          if ($("gpsDist")) $("gpsDist").textContent = `${Math.round(dist)}m away`;
+          const Fh = -Math.sin(car.heading),
+            Fz = -Math.cos(car.heading),
+            Rh = Math.cos(car.heading),
+            Rz = -Math.sin(car.heading);
+          const relAng = Math.atan2(dx * Rh + dz * Rz, dx * Fh + dz * Fz);
+          if ($("gpsArrow")) $("gpsArrow").style.transform = `rotate(${(relAng * 180) / Math.PI}deg)`;
+          if (dist < 28 && !gpsTarget.arrived) {
+            gpsTarget.arrived = true;
+            toast(`🧭 Arrived at ${gpsTarget.name}!`);
+            clearGpsTarget();
           }
         }
         dynMusic.speed = damp(dynMusic.speed, clamp(Math.abs(car.v) / 48, 0, 1), 2, dt);
@@ -25403,6 +27857,21 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         groundAt,
         roadNear,
         sampleWorld,
+        GL_LANDMARKS,
+        GL_RIVERS,
+        GL_PONDS,
+        GL_WATERFALLS,
+        GL_BRIDGES,
+        GL_ROADS,
+        GL_NPCS,
+        greenlandsM,
+        glWaterSample,
+        glBridgeDeckAt,
+        regionAt,
+        surfaceAt,
+        setGpsTarget,
+        clearGpsTarget,
+        toggleAtlas,
         get notes() {
           return notes;
         },
