@@ -2831,7 +2831,7 @@
             <button class="btn pe" data-t="17" aria-pressed="false">Golden</button>
             <button class="btn pe" data-t="19.2" aria-pressed="false">Dusk</button>
             <button class="btn pe" data-t="23" aria-pressed="false">Night</button>
-            <button class="btn pe" id="autoBtn" aria-pressed="false"><span class="ui-ico">☼</span><span>Auto</span></button>
+            <button class="btn pe on" id="autoBtn" aria-pressed="true"><span class="ui-ico">☼</span><span>Auto</span></button>
           </div>
           <div class="tb-sep" aria-hidden="true"></div>
           <div class="tb-group" role="group" aria-label="Weather">
@@ -2914,6 +2914,7 @@
             <button class="btn" type="button" data-snowd="4" title="Very heavy snowfall">Dense</button>
             <button class="btn" type="button" data-snowd="5" title="Extreme blizzard">Blizz</button>
           </div>
+          <button class="btn btn-sm on" id="qmAutoWeatherBtn" type="button" aria-pressed="true" style="width:100%;margin-top:4px">✦ Seasonal Weather: Auto</button>
         </div>
       </div>
 
@@ -4592,12 +4593,22 @@
       const seasonTintUniform = { value: new THREE.Color("#ffffff") };
       const seasonMixUniform = { value: 0 };
       const seasonFrostUniform = { value: 0 };
+      const seasonSpringUniform = { value: 1 };
+      const seasonAutumnUniform = { value: 0 };
+      const seasonWinterUniform = { value: 0 };
+      const wetnessUniform = { value: 0 };
+      const rainIntensityUniform = { value: 0 };
+      const rainTimeUniform = { value: 0 };
+      const skyHorizonUniform = { value: new THREE.Color("#eef4f5") };
+      const windUniform = { value: new THREE.Vector2(1.0, 0.35) };
+      const gustUniform = { value: 0 };
       const dreamBlendUniform = { value: 0 };
       function applySnowWash(mat, amount = 0.72, opts = {}) {
         const mode = opts.mode || "wall";
         const useCar = mode === "playerCar";
         const useSeason = mode === "terrain" || mode === "foliage" || mode === "road";
-        mat.customProgramCacheKey = () => `pw_snow_${mode}_${amount}_v2`;
+        const allowPuddles = mode === "road" || mode === "terrain";
+        mat.customProgramCacheKey = () => `pw_snow_${mode}_${amount}_v3`;
         mat.onBeforeCompile = (sh) => {
           sh.uniforms.uSnow = snowUniform;
           sh.uniforms.uSnowAcc = useCar ? carSnowUniform : snowAccumUniform;
@@ -4609,8 +4620,16 @@
           sh.uniforms.uSeasonMix = { value: useSeason ? 1.0 : 0.0 };
           sh.uniforms.uSeasonGlobalMix = seasonMixUniform;
           sh.uniforms.uSeasonFrost = seasonFrostUniform;
+          sh.uniforms.uSpring = seasonSpringUniform;
+          sh.uniforms.uAutumn = seasonAutumnUniform;
+          sh.uniforms.uWinter = seasonWinterUniform;
+          sh.uniforms.uWet = wetnessUniform;
+          sh.uniforms.uRain = rainIntensityUniform;
+          sh.uniforms.uRainTime = rainTimeUniform;
+          sh.uniforms.uSkyHor = skyHorizonUniform;
           sh.uniforms.uDream = dreamBlendUniform;
           const isRoad = mode === "road";
+          const isFoliage = mode === "foliage";
           sh.vertexShader =
             `varying vec3 vSnowViewUp;\nvarying vec3 vSnowWPos;\n${isRoad ? "varying vec2 vSnowUv;\n" : ""}` +
             sh.vertexShader.replace(
@@ -4632,25 +4651,25 @@
                 float _sSlopeM = smoothstep(0.14, 0.58, _sUp);
                 float _sSlope = mix(_sSlopeG, _sSlopeM, _sElev);
                 float _sLedge = 0.08 * smoothstep(-0.08, 0.28, _sUp);
-                float _sBase = clamp(_sAcc * (0.86 + 0.54 * _sElev) + _sElev * 0.24 * uSnow, 0.0, 1.15);
-                float _sPatch = clamp(_sBase * max(_sSlope, _sLedge) * (0.72 + 0.32 * _sDrift) - (1.0 - _sAcc) * 0.22 * (1.0 - _sElev) * (1.0 - _sDrift), 0.0, 1.0);
+                float _sBase = clamp(_sAcc * (0.88 + 0.54 * _sElev) + _sElev * 0.24 * uSnow, 0.0, 1.15);
+                float _sPatch = clamp(_sBase * max(_sSlope, _sLedge) * (0.72 + 0.32 * _sDrift) - (1.0 - _sAcc) * 0.24 * (1.0 - _sElev) * (1.0 - _sDrift), 0.0, 1.0);
                 _sCov = clamp(_sPatch * uSnowAmt * 1.18, 0.0, 0.96);`
               : mode === "roof"
                 ? `
                 float _sSlope = smoothstep(0.07, 0.46, _sUp);
                 float _sLip = smoothstep(0.01, 0.20, _sUp) * 0.14;
                 _sCov = clamp(_sAcc * uSnowAmt * max(_sSlope, _sLip) * (0.82 + 0.24 * _sDrift), 0.0, 0.96);`
-                : mode === "foliage"
+                : isFoliage
                   ? `
                 float _sSlope = smoothstep(0.14, 0.62, _sUp);
                 _sCov = clamp(_sAcc * uSnowAmt * _sSlope * (0.64 + 0.42 * _sDrift), 0.0, 0.92);`
                   : isRoad
                     ? `
                 float _sRoadU = abs(vSnowUv.x - 0.5) * 2.0;
-                float _sBank = smoothstep(0.54, 0.84, _sRoadU);
+                float _sBank = smoothstep(0.52, 0.84, _sRoadU);
                 float _sRut = 1.0 - smoothstep(0.03, 0.19, abs(_sRoadU - 0.34));
-                float _sIceTint = _sRut * _sAcc * 0.26;
-                float _sRoadMask = clamp(mix(0.56, 0.98, _sBank) * (1.0 - _sRut * 0.58) * (0.76 + 0.28 * _sDrift), 0.0, 1.0);
+                float _sIceTint = _sRut * _sAcc * 0.28;
+                float _sRoadMask = clamp(mix(0.32 + smoothstep(0.35, 0.85, _sAcc) * 0.34, 0.98, _sBank) * (1.0 - _sRut * 0.58) * (0.76 + 0.28 * _sDrift), 0.0, 1.0);
                 _sCov = clamp(_sAcc * uSnowAmt * _sRoadMask * smoothstep(0.25, 0.72, _sUp), 0.0, 0.94);
                 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.76, 0.84, 0.94), _sIceTint);`
                     : mode === "vehicle" || mode === "playerCar"
@@ -4662,8 +4681,8 @@
                 float _sWallFrost = 0.10 * smoothstep(-0.25, 0.35, _sUp) * (0.55 + 0.45 * _sDrift);
                 _sCov = clamp(_sAcc * max(_sTop * uSnowAmt, _sWallFrost), 0.0, 0.90);`;
           sh.fragmentShader =
-            `uniform float uSnow, uSnowAcc, uSnowAmt, uSnowWarm, uSeasonMix, uSeasonGlobalMix, uSeasonFrost, uDream;
-uniform vec3 uSnowLit, uSnowShade, uSeasonTint;
+            `uniform float uSnow, uSnowAcc, uSnowAmt, uSnowWarm, uSeasonMix, uSeasonGlobalMix, uSeasonFrost, uSpring, uAutumn, uWinter, uWet, uRain, uRainTime, uDream;
+uniform vec3 uSnowLit, uSnowShade, uSeasonTint, uSkyHor;
 varying vec3 vSnowViewUp, vSnowWPos;${isRoad ? "\nvarying vec2 vSnowUv;" : ""}
 float _sHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float _sNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(_sHash(i),_sHash(i+vec2(1.0,0.0)),f.x),mix(_sHash(i+vec2(0.0,1.0)),_sHash(i+vec2(1.0,1.0)),f.x),f.y);}
@@ -4671,6 +4690,30 @@ float _sNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mi
             sh.fragmentShader.replace(
               "#include <normal_fragment_begin>",
               `#include <normal_fragment_begin>
+              float _sUp = dot(normal, normalize(vSnowViewUp));
+              ${isFoliage ? `
+              if (uDream < 0.95) {
+                float _isLeaf = smoothstep(0.01, 0.16, diffuseColor.g - diffuseColor.r * 0.82) * smoothstep(0.01, 0.16, diffuseColor.g - diffuseColor.b * 0.88);
+                if (uSpring > 0.01 && _isLeaf > 0.01) {
+                  vec3 _spFresh = diffuseColor.rgb * vec3(0.95, 1.10, 0.92);
+                  diffuseColor.rgb = mix(diffuseColor.rgb, _spFresh, uSpring * _isLeaf * 0.45 * (1.0 - uDream));
+                }
+                if (uAutumn > 0.01 && _isLeaf > 0.01) {
+                  float _auTree = _sNoise(floor(vSnowWPos.xz * 0.14) * 1.37 + 2.7);
+                  float _auEvergreen = smoothstep(0.22, 0.34, _auTree);
+                  vec3 _auGold = vec3(0.94, 0.76, 0.24);
+                  vec3 _auOrange = vec3(0.90, 0.45, 0.17);
+                  vec3 _auRed = vec3(0.75, 0.22, 0.17);
+                  vec3 _auTone = _auTree < 0.56 ? mix(_auGold, _auOrange, clamp((_auTree - 0.25) / 0.31, 0.0, 1.0)) : mix(_auOrange, _auRed, clamp((_auTree - 0.56) / 0.40, 0.0, 1.0));
+                  float _auShade = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+                  vec3 _auLit = _auTone * (0.68 + _auShade * 0.52);
+                  diffuseColor.rgb = mix(diffuseColor.rgb, _auLit, uAutumn * _isLeaf * _auEvergreen * 0.88 * (1.0 - uDream));
+                }
+                if (uWinter > 0.01 && _isLeaf > 0.01) {
+                  vec3 _wiDormant = mix(diffuseColor.rgb, vec3(0.55, 0.62, 0.58), 0.38);
+                  diffuseColor.rgb = mix(diffuseColor.rgb, _wiDormant, uWinter * _isLeaf * 0.52 * (1.0 - uDream));
+                }
+              }` : ""}
               if (uSeasonMix * uSeasonGlobalMix > 0.005) {
                 float _seN = _sNoise(vSnowWPos.xz * 0.032 + 9.2);
                 vec3 _seCol = diffuseColor.rgb * mix(vec3(1.0), uSeasonTint, clamp(0.42 + _seN * 0.45, 0.0, 1.0));
@@ -4680,18 +4723,41 @@ float _sNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mi
                 vec3 _drCol = mix(diffuseColor.rgb * vec3(0.84, 0.96, 1.15), vec3(0.78, 0.72, 0.98), 0.28);
                 diffuseColor.rgb = mix(diffuseColor.rgb, _drCol, uDream * 0.75);
               }
-              float _sAcc = max(max(uSnowAcc, uSnow * 0.26), uSeasonFrost * 0.48);
+              float _sAcc = max(max(uSnowAcc, uSnow * 0.26), uSeasonFrost * 0.34);
+              float _sCov = 0.0;
               if (_sAcc > 0.005) {
-                float _sUp = dot(normal, normalize(vSnowViewUp));
                 float _sCoarse = _sNoise(vSnowWPos.xz * 0.042);
                 float _sMed = _sNoise(vSnowWPos.xz * 0.24 + 3.7);
                 float _sGrain = _sHash(floor(vSnowWPos.xz * 2.1));
                 float _sDrift = clamp(_sCoarse * 0.58 + _sMed * 0.32 + _sGrain * 0.10, 0.0, 1.0);
-                float _sCov = 0.0;
                 ${modeBody}
                 vec3 _sCol = mix(uSnowShade, uSnowLit, clamp(_sDrift * 0.65 + smoothstep(0.25, 0.85, _sUp) * 0.35, 0.0, 1.0));
                 _sCol = mix(_sCol, vec3(1.0, 0.91, 0.78), clamp(uSnowWarm * 0.22 * smoothstep(0.35, 0.9, _sUp), 0.0, 0.28));
                 diffuseColor.rgb = mix(diffuseColor.rgb, _sCol, _sCov);
+              }
+              if (uWet > 0.01 && uDream < 0.95) {
+                float _wetDryMask = uWet * (1.0 - _sCov) * (1.0 - uDream);
+                diffuseColor.rgb *= mix(1.0, ${isRoad ? "0.74" : "0.84"}, _wetDryMask * smoothstep(0.05, 0.65, _sUp));
+                ${allowPuddles ? `
+                if (_sUp > 0.78) {
+                  float _pdlN = _sNoise(vSnowWPos.xz * ${isRoad ? "0.14" : "0.09"} + 5.1);
+                  float _pdlM = smoothstep(${isRoad ? "0.52" : "0.62"}, ${isRoad ? "0.72" : "0.80"}, _pdlN) * smoothstep(0.18, 0.72, uWet) * (1.0 - _sCov) * smoothstep(0.78, 0.96, _sUp);
+                  ${isRoad ? "float _pdlRoadEdge = 1.0 - smoothstep(0.70, 0.98, abs(vSnowUv.x - 0.5) * 2.0); _pdlM *= _pdlRoadEdge;" : ""}
+                  if (_pdlM > 0.01) {
+                    vec3 _pdlRefl = mix(diffuseColor.rgb * 0.65, uSkyHor * 0.82 + vec3(0.08, 0.13, 0.18), 0.58);
+                    if (uRain > 0.05) {
+                      vec2 _rp = vSnowWPos.xz * 0.65;
+                      vec2 _ri = floor(_rp);
+                      vec2 _rf = fract(_rp) - 0.5;
+                      float _rSeed = _sHash(_ri);
+                      float _rPh = fract(uRainTime * 1.6 + _rSeed * 6.7);
+                      float _rDist = length(_rf - (vec2(_sHash(_ri + 2.3), _sHash(_ri + 7.1)) - 0.5) * 0.4);
+                      float _rRing = smoothstep(0.06, 0.0, abs(_rDist - _rPh * 0.42)) * (1.0 - _rPh) * step(0.55 - uRain * 0.4, _rSeed);
+                      _pdlRefl = mix(_pdlRefl, vec3(0.92, 0.96, 1.0), _rRing * uRain * 0.48);
+                    }
+                    diffuseColor.rgb = mix(diffuseColor.rgb, _pdlRefl, _pdlM * 0.72);
+                  }
+                }` : ""}
               }`,
             );
         };
@@ -4736,10 +4802,12 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           uFogFar: { value: FOG_F },
           uDark: { value: 0 },
           uIce: { value: 0 },
+          uRain: rainIntensityUniform,
+          uSkyHor: skyHorizonUniform,
           uDream: { value: 0 },
         },
         vertexShader: `varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-        fragmentShader: `uniform float uTime,uFogNear,uFogFar,uDark,uIce,uDream;uniform vec3 uDeep,uShallow,uFoam,uFog;varying vec3 vW;${NOISE}
+        fragmentShader: `uniform float uTime,uFogNear,uFogFar,uDark,uIce,uRain,uDream;uniform vec3 uDeep,uShallow,uFoam,uFog,uSkyHor;varying vec3 vW;${NOISE}
   void main(){
     vec2 p=vW.xz*.015;
     float n=fbm(p*1.6+uTime*.02);
@@ -4750,6 +4818,16 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
     float r2=1.-abs(noise(p*10.3-uTime*.09)*2.-1.);
     col=mix(col,uFoam,clamp(smoothstep(.92,.965,r)*.95+smoothstep(.95,.985,r2)*.6,0.,1.));
     col+=vec3(pow(noise(p*38.+uTime*.7),22.)*1.4)*(1.-uDark*0.7+uDream*0.6);
+    if(uRain>0.04&&uIce<0.55){
+      vec2 rp=vW.xz*0.42;
+      vec2 ri=floor(rp);
+      vec2 rf=fract(rp)-0.5;
+      float rSeed=hash(ri);
+      float rPh=fract(uTime*1.45+rSeed*7.3);
+      float rDist=length(rf-(vec2(hash(ri+3.1),hash(ri+9.7))-0.5)*0.44);
+      float rWave=smoothstep(0.065,0.0,abs(rDist-rPh*0.44))*(1.0-rPh)*step(0.55-uRain*0.42,rSeed);
+      col=mix(col,mix(uFoam,uSkyHor,0.35),rWave*uRain*(1.0-uIce*0.8)*0.6);
+    }
     if(uIce>0.02){
       float iceMask=smoothstep(0.32,0.68,fbm(p*2.6+vec2(3.1,1.7)));
       float crack=1.-smoothstep(0.0,0.08,abs(noise(p*14.0)-0.5));
@@ -4807,6 +4885,16 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
     col = mix(col, vec3(0.97, 1.0, 1.0), foam * 0.78);
     float glint = pow(noise(p * 12.0 + vec2(uTime * 0.4, -uTime * 0.9)), 14.0) * 1.15;
     col += vec3(glint) * (1.0 - uDark * 0.8);
+    if(uRain > 0.04 && uIce < 0.55){
+      vec2 rp = vW.xz * 0.48;
+      vec2 ri = floor(rp);
+      vec2 rf = fract(rp) - 0.5;
+      float rSeed = hash(ri);
+      float rPh = fract(uTime * 1.55 + rSeed * 6.9);
+      float rDist = length(rf - (vec2(hash(ri + 2.7), hash(ri + 8.3)) - 0.5) * 0.42);
+      float rWave = smoothstep(0.06, 0.0, abs(rDist - rPh * 0.42)) * (1.0 - rPh) * step(0.54 - uRain * 0.40, rSeed);
+      col = mix(col, mix(vec3(0.95, 0.99, 1.0), uSkyHor, 0.35), rWave * uRain * (1.0 - uIce * 0.8) * 0.55);
+    }
     if(uIce > 0.04){
       float iceM = smoothstep(0.28, 0.68, fbm(p * 2.2 + vec2(2.1, 4.3)));
       vec3 iceC = mix(vec3(0.80, 0.92, 0.99), vec3(0.96, 0.99, 1.0), iceM);
@@ -5021,6 +5109,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       const roofMat = applySnowWash(toon(0xffffff), 0.94, { mode: "roof" });
       const trunkMat = applySnowWash(toon(0xffffff), 0.36, { mode: "wall" });
       const matBlob = applySnowWash(toon(0xffffff, { flatShading: true }), 0.88, { mode: "foliage" });
+      const flowerMat = applySnowWash(toon(0xffffff, { side: THREE.DoubleSide }), 0.86, { mode: "foliage" });
       const GEO = {
         box: new THREE.BoxGeometry(1, 1, 1),
         ico: new THREE.IcosahedronGeometry(1, 1),
@@ -5064,7 +5153,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         hemi: new Batch(GEO.hemi, matBlob),
         fire: new Batch(GEO.cone, fireMat, { outline: false, shadow: false }),
         fl: new Batch(GEO.ico, matBlob, { shadow: false, small: true }),
-        petal: new Batch(petalGeo, petalMat, {
+        petal: new Batch(petalGeo, flowerMat, {
           outline: false,
           shadow: false,
           small: true,
@@ -10523,18 +10612,21 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           uMoonTint: { value: new THREE.Color("#fff5dc") },
           uMoonSize: { value: 1.0 },
           uMoonVis: { value: 0.0 },
+          uMoonPhase: { value: 0.5 },
           uEclipse: { value: 0.0 },
           uLunarEclipse: { value: 0.0 },
           uCloudLit: { value: new THREE.Color() },
           uCloudShade: { value: new THREE.Color() },
           uCloudDense: { value: 0.54 },
+          uCloudCover: { value: 0.28 },
+          uLightning: { value: 0.0 },
           uInk: { value: INK.clone() },
           uStars: { value: 0 },
           uRain: { value: 0 },
           uDream: { value: 0 },
         },
         vertexShader: `varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-        fragmentShader: `uniform float uTime,uStars,uRain,uMoonSize,uMoonVis,uEclipse,uLunarEclipse,uCloudDense,uDream;uniform vec3 uZen,uHor,uSun,uSunDir,uMoonDir,uMoonTint,uCloudLit,uCloudShade,uInk;varying vec3 vDir;${NOISE}
+        fragmentShader: `uniform float uTime,uStars,uRain,uMoonSize,uMoonVis,uMoonPhase,uEclipse,uLunarEclipse,uCloudDense,uCloudCover,uLightning,uDream;uniform vec3 uZen,uHor,uSun,uSunDir,uMoonDir,uMoonTint,uCloudLit,uCloudShade,uInk;varying vec3 vDir;${NOISE}
   void main(){
     vec3 d=normalize(vDir);float h=d.y;
     vec3 col=mix(uHor,uZen,smoothstep(-.02,.65,h));
@@ -10542,33 +10634,46 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       float aur=sin(d.x*6.0+uTime*0.35)*0.5+0.5;
       col=mix(col,mix(vec3(0.56,0.42,0.88),vec3(0.32,0.86,0.84),aur),uDream*smoothstep(0.05,0.75,h)*0.45);
     }
+    if(uLightning>0.01){
+      col+=vec3(0.75,0.84,1.0)*uLightning*0.38*smoothstep(-0.02,0.45,h);
+    }
     float sd=max(dot(d,uSunDir),0.);
+    float sunHaze=1.0-uCloudCover*0.58;
     if(uEclipse>0.05){
       float disk=smoothstep(0.9968,0.9980,sd);
       float corona=smoothstep(0.992,0.9972,sd)*(1.0-disk);
       col+=vec3(1.0,0.82,0.48)*corona*uEclipse*2.2;
       col=mix(col,vec3(0.06,0.06,0.12),disk*uEclipse);
-    } else {
-      col+=uSun*(pow(sd,300.)*1.5+pow(sd,12.)*.22+pow(sd,3.)*.08);
+    } else if(uSunDir.y>-0.18){
+      float sunAbove=smoothstep(-0.14,0.06,uSunDir.y);
+      col+=uSun*(pow(sd,300.)*1.5*sunHaze+pow(sd,12.)*.22*sunHaze+pow(sd,3.)*.08)*sunAbove;
     }
-    if(uMoonVis>0.02){
-      float md=dot(d,normalize(uMoonDir));
+    if(uMoonVis>0.02&&uMoonDir.y>-0.1){
+      vec3 mdNorm=normalize(uMoonDir);
+      float md=dot(d,mdNorm);
       float ang=acos(clamp(md,-1.0,1.0));
       float rad=0.036*uMoonSize;
       float mDisk=1.0-smoothstep(rad*0.92,rad*1.04,ang);
-      float mGlow=exp(-ang/(rad*2.6+0.05))*0.42;
+      float mGlow=exp(-ang/(rad*2.6+0.05))*0.42*(1.0-uCloudCover*0.55);
       float crater=0.84+0.16*fbm(d.xy*28.0);
-      vec3 mCol=uMoonTint*crater;
+      vec3 mRight=normalize(cross(vec3(0.0,1.0,0.0),mdNorm+vec3(0.0001,0.0,0.0)));
+      vec3 mUp=normalize(cross(mdNorm,mRight));
+      vec2 mLocal=vec2(dot(d-mdNorm,mRight),dot(d-mdNorm,mUp))/max(rad,0.001);
+      float phaseShift=sin((uMoonPhase-0.5)*3.14159265)*1.55;
+      float shadowDisk=smoothstep(0.75,1.05,length(mLocal-vec2(phaseShift,0.08)));
+      float phaseLit=mix(0.28,1.0,clamp(shadowDisk+(1.0-abs(uMoonPhase-0.5)*2.0)*0.4,0.0,1.0));
+      vec3 mCol=uMoonTint*crater*phaseLit;
       if(uLunarEclipse>0.05){
         float umbra=1.0-smoothstep(rad*0.15,rad*1.15,length(d.xy-uMoonDir.xy*0.985));
         mCol=mix(mCol,vec3(0.84,0.22,0.16),uLunarEclipse*0.85*(0.55+0.45*umbra));
       }
-      col+=uMoonTint*mGlow*uMoonVis;
-      col=mix(col,mCol,mDisk*uMoonVis*smoothstep(-0.04,0.06,h));
+      float moonAbove=smoothstep(-0.04,0.08,uMoonDir.y)*smoothstep(-0.04,0.06,h);
+      col+=uMoonTint*mGlow*uMoonVis*moonAbove;
+      col=mix(col,mCol,mDisk*uMoonVis*moonAbove*(1.0-uCloudCover*0.48));
     }
     if(uStars>0.){
       vec2 sp=d.xz/(abs(h)+.3)*90.;
-      float s=step(.992,hash(floor(sp)))*smoothstep(.0,.2,h);
+      float s=step(.992,hash(floor(sp)))*smoothstep(.0,.2,h)*(1.0-smoothstep(0.42,0.94,uCloudCover)*0.88);
       col+=vec3(s)*uStars*.95;
       if(uDream>0.05){
         vec2 sp2=d.xz/(abs(h)+.3)*48.+vec2(7.3,2.1);
@@ -10584,11 +10689,13 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       float whaleBody=1.0-smoothstep(0.06,0.12,length(fcp*vec2(1.0,2.6)));
       float whaleTail=1.0-smoothstep(0.03,0.08,length((fcp-vec2(0.11,0.03))*vec2(1.8,1.2)));
       n=max(n,max(whaleBody,whaleTail)*0.68*smoothstep(0.18,0.45,h));
-      float th=uCloudDense-uRain*.16;
+      float coverShift=mix(-0.14,0.24,clamp(uCloudCover,0.0,1.0));
+      float th=uCloudDense-coverShift-uRain*.12;
       float fw=fwidth(n)*1.3+1e-4;
       float c=smoothstep(th,th+fw,n);
       float lit=smoothstep(th,th+.2,fbm(cp*1.25+uSunDir.xz*.06+vec2(.02,.05)));
-      vec3 cc=mix(uCloudShade,uCloudLit,lit);
+      vec3 cc=mix(uCloudShade,uCloudLit,lit*(1.0-uCloudCover*0.32));
+      if(uLightning>0.01) cc+=vec3(0.72,0.8,0.95)*uLightning*0.45;
       float fade=smoothstep(-.02,.12,h);
       col=mix(col,cc,c*fade*(1.0-uDream*0.25));
       float line=(1.-smoothstep(0.,fw*1.6,abs(n-th)))*fade*smoothstep(.0,.25,h+.1);
@@ -10608,7 +10715,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       scene.add(sky);
 
       /* =========================================================
-   LIGHTS + TIME OF DAY
+   LIGHTS + TIME OF DAY (12 Continuous Stages, 42-Min Day Cycle)
    ========================================================= */
       const sun = new THREE.DirectionalLight(0xffffff, 2.6);
       sun.castShadow = true;
@@ -10626,120 +10733,26 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       scene.add(sun, sun.target);
       const hemi = new THREE.HemisphereLight(0xffffff, 0xb7aee0, 1.4);
       scene.add(hemi);
+      const DAY_CYCLE_SEC = 2520; // 42 real-world minutes (~3.5 min per major stage)
+      const DAY_RATE = 24 / DAY_CYCLE_SEC;
+      const SEASON_CYCLE_SEC = 600; // 10 real-world minutes per season
+      const SEASON_RATE = 1 / SEASON_CYCLE_SEC;
       const KEYS = [
         // hour, zen, hor, sun, sunI, hemiSky, hemiGnd, hemiI, elev, glow, stars, cloudLit, cloudShade, label
-        [
-          3,
-          "#0b1030",
-          "#26305e",
-          "#9fb2ff",
-          0.35,
-          "#4a5a9a",
-          "#1a1a3a",
-          0.7,
-          0.35,
-          1,
-          1,
-          "#4a5584",
-          "#262c55",
-          "NIGHT",
-        ],
-        [
-          6,
-          "#98acdf",
-          "#f8c9b4",
-          "#ffb07e",
-          1.5,
-          "#ffd9c9",
-          "#9c8fc9",
-          1.1,
-          0.1,
-          0.35,
-          0.1,
-          "#ffe3d6",
-          "#b6a3d1",
-          "DAWN",
-        ],
-        [
-          9.5,
-          "#8cc0ef",
-          "#eef4f5",
-          "#fff3dc",
-          2.6,
-          "#ffffff",
-          "#b7aee0",
-          1.35,
-          0.55,
-          0,
-          0,
-          "#ffffff",
-          "#c9c3ea",
-          "MORNING",
-        ],
-        [
-          12.5,
-          "#69b3f1",
-          "#e2f1fb",
-          "#ffffff",
-          2.9,
-          "#ffffff",
-          "#bdb8e4",
-          1.45,
-          1.05,
-          0,
-          0,
-          "#ffffff",
-          "#cfd4f0",
-          "NOON",
-        ],
-        [
-          17,
-          "#86a6d6",
-          "#ffd69a",
-          "#ffc46b",
-          2.3,
-          "#ffe8c8",
-          "#b39acb",
-          1.2,
-          0.3,
-          0.1,
-          0,
-          "#fff0cf",
-          "#d9a8b8",
-          "GOLDEN",
-        ],
-        [
-          19.2,
-          "#3f3c6d",
-          "#f19a8c",
-          "#ff8a6a",
-          1.1,
-          "#f6b8b0",
-          "#6e5a9a",
-          1,
-          0.08,
-          0.7,
-          0.3,
-          "#ffc1ae",
-          "#7a5f95",
-          "DUSK",
-        ],
-        [
-          23,
-          "#0b1030",
-          "#26305e",
-          "#9fb2ff",
-          0.35,
-          "#4a5a9a",
-          "#1a1a3a",
-          0.7,
-          0.35,
-          1,
-          1,
-          "#4a5584",
-          "#262c55",
-          "NIGHT",
-        ],
+        [0.0, "#0a0f2c", "#212a54", "#9ab0ff", 0.14, "#465594", "#181a38", 0.68, 0.24, 1.0, 1.0, "#434d7a", "#20264c", "MIDNIGHT"],
+        [2.0, "#0b1030", "#26305e", "#9fb2ff", 0.18, "#4a5a9a", "#1a1a3a", 0.7, 0.22, 1.0, 1.0, "#4a5584", "#262c55", "MIDNIGHT"],
+        [4.2, "#1c224a", "#6e6896", "#c69ec2", 0.42, "#756e9c", "#34325c", 0.78, 0.10, 0.78, 0.64, "#9486b5", "#484572", "PRE-DAWN"],
+        [6.0, "#92a8de", "#f8c9b4", "#ffb07e", 1.5, "#ffd9c9", "#9c8fc9", 1.1, 0.14, 0.35, 0.12, "#ffe3d6", "#b6a3d1", "DAWN"],
+        [7.8, "#8ec1ee", "#f5ebe0", "#ffe4bc", 2.15, "#fff2e4", "#ab9fd3", 1.24, 0.36, 0.06, 0.0, "#fff8ee", "#c9bfe6", "EARLY MORNING"],
+        [9.5, "#83bcf0", "#eef4f5", "#fff3dc", 2.6, "#ffffff", "#b7aee0", 1.35, 0.62, 0.0, 0.0, "#ffffff", "#c9c3ea", "MORNING"],
+        [12.5, "#63b0f2", "#e2f1fb", "#ffffff", 2.92, "#ffffff", "#bdb8e4", 1.45, 1.05, 0.0, 0.0, "#ffffff", "#cfd4f0", "NOON"],
+        [14.8, "#72b2ec", "#edf3f4", "#fff5df", 2.7, "#ffffff", "#bab3de", 1.38, 0.80, 0.0, 0.0, "#fffdf6", "#cbc7e8", "AFTERNOON"],
+        [16.8, "#86a7d8", "#ffdfad", "#ffce7f", 2.28, "#ffeac9", "#b39acb", 1.22, 0.38, 0.08, 0.0, "#fff2d7", "#d7b0c0", "LATE AFTERNOON"],
+        [18.2, "#6b6aa0", "#ffae83", "#ff925c", 1.55, "#ffc8af", "#8b73a8", 1.08, 0.14, 0.42, 0.08, "#ffd2b4", "#9e7aa4", "SUNSET"],
+        [19.4, "#3b3869", "#ed9489", "#ff8268", 0.92, "#f6b8b0", "#6e5a9a", 0.96, 0.08, 0.72, 0.36, "#f6b4a6", "#73588e", "DUSK"],
+        [20.8, "#1c224c", "#4e5384", "#a8b6f2", 0.42, "#747eb8", "#2d2c56", 0.80, 0.18, 0.90, 0.76, "#7279aa", "#393d6c", "EVENING"],
+        [22.5, "#0d1234", "#283363", "#9fb2ff", 0.28, "#4e5e9e", "#1c1c3e", 0.72, 0.28, 0.98, 0.96, "#4c5786", "#262c55", "NIGHT"],
+        [24.0, "#0a0f2c", "#212a54", "#9ab0ff", 0.14, "#465594", "#181a38", 0.68, 0.24, 1.0, 1.0, "#434d7a", "#20264c", "MIDNIGHT"],
       ].map((k) => ({
         h: k[0],
         zen: new THREE.Color(k[1]),
@@ -10761,9 +10774,13 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       const ENV = {
         hour: 9.5,
         target: 9.5,
-        auto: false,
+        seekingTarget: false,
+        auto: true,
+        dayCount: 0,
+        moonPhase: 0.48,
         rain: 0,
         rainOn: false,
+        wetness: 0,
         snow: 0,
         snowAccum: 0,
         snowOn: false,
@@ -10771,6 +10788,26 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         windX: 1.0,
         windZ: 0.35,
         gust: 0,
+      };
+      const climate = {
+        autoWeather: true,
+        manualWeather: null, // null | "rain" | "snow"
+        manualSnowDensity: null, // null | 1..5
+        phase: "clear",
+        phaseTimer: 42,
+        phaseDur: 55,
+        cycleStep: 0,
+        cloudCover: 0.22,
+        rainTarget: 0,
+        snowTarget: 0,
+        snowDensityTarget: 3,
+        winterStage: 1,
+        lastSeasonIdx: 0,
+        windAngle: 0.35,
+        windSpeed: 0.6,
+        gustTarget: 0,
+        lightningFlash: 0,
+        thunderTimer: 6,
       };
       const env = {
         zen: new THREE.Color(),
@@ -10785,16 +10822,33 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         elev: 0,
         glow: 0,
         stars: 0,
+        cloudCover: 0.22,
         label: "",
       };
       const GREY = new THREE.Color("#9aa0b4");
+      const STORM_ZEN = new THREE.Color("#525a70");
+      const STORM_HOR = new THREE.Color("#8891a6");
       const SNOW_ZEN = new THREE.Color("#c8daee");
       const SNOW_HOR = new THREE.Color("#eef3fa");
       const SNOW_CL = new THREE.Color("#ffffff");
       const SNOW_CS = new THREE.Color("#b4c3da");
+      function getTimeStage(h = ENV.hour) {
+        const hh = ((h % 24) + 24) % 24;
+        if (hh < 3.4 || hh >= 23.25) return "MIDNIGHT";
+        if (hh < 5.1) return "PRE-DAWN";
+        if (hh < 6.9) return "DAWN";
+        if (hh < 8.65) return "EARLY MORNING";
+        if (hh < 11.0) return "MORNING";
+        if (hh < 13.65) return "NOON";
+        if (hh < 15.8) return "AFTERNOON";
+        if (hh < 17.5) return "LATE AFTERNOON";
+        if (hh < 18.8) return "SUNSET";
+        if (hh < 20.1) return "DUSK";
+        if (hh < 21.65) return "EVENING";
+        return "NIGHT";
+      }
       function sampleEnv(h) {
         h = ((h % 24) + 24) % 24;
-        if (h < 3) h += 24;
         let i = 0;
         while (i < KEYS.length - 1 && !(h >= KEYS[i].h && h < KEYS[i + 1].h))
           i++;
@@ -10806,33 +10860,44 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           env[k].copy(a[k]).lerp(b[k], t);
         for (const k of ["sunI", "hi", "elev", "glow", "stars"])
           env[k] = a[k] + (b[k] - a[k]) * t;
-        env.label = (t < 0.5 ? a : b).label;
+        env.label = getTimeStage(h);
+        const cc = clamp(climate.cloudCover, 0, 1);
+        const cloudDark = clamp((cc - 0.35) / 0.65, 0, 1);
+        if (cloudDark > 0.01) {
+          env.zen.lerp(STORM_ZEN, cloudDark * 0.34);
+          env.hor.lerp(STORM_HOR, cloudDark * 0.24);
+          env.cl.lerp(GREY, cloudDark * 0.42);
+          env.cs.lerp(new THREE.Color("#636980"), cloudDark * 0.5);
+          env.sunI *= 1 - cloudDark * 0.24;
+          env.stars *= 1 - cloudDark * 0.72;
+        }
         if (ENV.rain > 0) {
           const r = ENV.rain;
-          env.zen.lerp(GREY, r * 0.6);
-          env.hor.lerp(GREY, r * 0.45);
-          env.sunI *= 1 - r * 0.55;
-          env.cl.lerp(GREY, r * 0.5);
-          env.cs.lerp(new THREE.Color("#6b7088"), r * 0.6);
+          env.zen.lerp(GREY, r * 0.52);
+          env.hor.lerp(GREY, r * 0.4);
+          env.sunI *= 1 - r * 0.45;
+          env.cl.lerp(GREY, r * 0.42);
+          env.cs.lerp(new THREE.Color("#5b6178"), r * 0.56);
           env.stars *= 1 - r;
         }
         if (ENV.snow > 0) {
           const s = ENV.snow;
-          env.zen.lerp(SNOW_ZEN, s * 0.52);
-          env.hor.lerp(SNOW_HOR, s * 0.55);
-          env.sunI *= 1 - s * 0.22;
-          env.hs.lerp(SNOW_CL, s * 0.35);
-          env.hg.lerp(SNOW_CS, s * 0.3);
-          env.cl.lerp(SNOW_CL, s * 0.55);
-          env.cs.lerp(SNOW_CS, s * 0.45);
+          env.zen.lerp(SNOW_ZEN, s * 0.5);
+          env.hor.lerp(SNOW_HOR, s * 0.54);
+          env.sunI *= 1 - s * 0.2;
+          env.hs.lerp(SNOW_CL, s * 0.34);
+          env.hg.lerp(SNOW_CS, s * 0.28);
+          env.cl.lerp(SNOW_CL, s * 0.52);
+          env.cs.lerp(SNOW_CS, s * 0.44);
           env.stars *= 1 - s * 0.65;
         }
+        env.cloudCover = clamp(Math.max(cc, ENV.rain * 0.92, ENV.snow * 0.82), 0, 1);
       }
       const SEASONS = [
-        { id: "spring", name: "Spring", zen: "#8cc8f2", hor: "#f5efe6", tint: "#f0ffe8", tuft: "#a8ec62", mix: 0.14, cloud: 0.56, fog: 1.0, frost: 0.0, ice: 0.0 },
-        { id: "summer", name: "Summer", zen: "#64b6f5", hor: "#fff1d4", tint: "#fff3cc", tuft: "#c6ec5c", mix: 0.22, cloud: 0.60, fog: 1.04, frost: 0.0, ice: 0.0 },
-        { id: "autumn", name: "Autumn", zen: "#7fa4d6", hor: "#f6d7b0", tint: "#f2ab66", tuft: "#e2a24a", mix: 0.48, cloud: 0.50, fog: 0.88, frost: 0.0, ice: 0.0 },
-        { id: "winter", name: "Winter", zen: "#a9c3e2", hor: "#e9eff7", tint: "#d2e2f6", tuft: "#c4d8d2", mix: 0.34, cloud: 0.48, fog: 0.90, frost: 0.55, ice: 0.72 },
+        { id: "spring", icon: "🌸", name: "Spring", zen: "#8cc8f2", hor: "#f5efe6", tint: "#f0ffe8", tuft: "#9ee85c", mix: 0.14, cloud: 0.54, fog: 1.0, frost: 0.0, ice: 0.0 },
+        { id: "summer", icon: "☀", name: "Summer", zen: "#64b6f5", hor: "#fff1d4", tint: "#fff3cc", tuft: "#c6ec5c", mix: 0.22, cloud: 0.62, fog: 1.05, frost: 0.0, ice: 0.0 },
+        { id: "autumn", icon: "🍂", name: "Autumn", zen: "#7fa4d6", hor: "#f6d7b0", tint: "#f2ab66", tuft: "#dfb052", mix: 0.46, cloud: 0.50, fog: 0.90, frost: 0.0, ice: 0.0 },
+        { id: "winter", icon: "❄", name: "Winter", zen: "#a9c3e2", hor: "#e9eff7", tint: "#d2e2f6", tuft: "#c4d8d2", mix: 0.34, cloud: 0.46, fog: 0.88, frost: 0.58, ice: 0.74 },
       ];
       const _sZenA = new THREE.Color(), _sZenB = new THREE.Color(), _sHorA = new THREE.Color(), _sHorB = new THREE.Color();
       const _sTintA = new THREE.Color(), _sTintB = new THREE.Color(), _sTuftA = new THREE.Color(), _sTuftB = new THREE.Color();
@@ -10840,14 +10905,23 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         const idx = typeof progress !== "undefined" && progress.season ? (progress.season.idx | 0) % 4 : 0;
         const frac = typeof progress !== "undefined" && progress.season ? clamp(progress.season.frac || 0, 0, 1) : 0;
         const nextIdx = (idx + 1) % 4;
-        return { cur: SEASONS[idx], next: SEASONS[nextIdx], idx, frac };
+        return { cur: SEASONS[idx], next: SEASONS[nextIdx], idx, nextIdx, frac };
+      }
+      function sampleSeasonWeights(idx, sf) {
+        const w = [0, 0, 0, 0];
+        w[idx] = 1 - sf;
+        w[(idx + 1) % 4] += sf;
+        return w;
       }
       const sunDir = V3();
       const moonDir = V3(-0.35, 0.45, 0.72).normalize();
+      const _lightDirDay = V3(), _lightDirNight = V3(), _lightDirFinal = V3();
+      const _moonLightCol = new THREE.Color();
       function applyEnv() {
         sampleEnv(ENV.hour);
         const ss = currentSeasonState();
         const sf = ss.frac * ss.frac * (3 - 2 * ss.frac);
+        const sw = sampleSeasonWeights(ss.idx, sf);
         _sZenA.set(ss.cur.zen).lerp(_sZenB.set(ss.next.zen), sf);
         _sHorA.set(ss.cur.hor).lerp(_sHorB.set(ss.next.hor), sf);
         _sTintA.set(ss.cur.tint).lerp(_sTintB.set(ss.next.tint), sf);
@@ -10864,6 +10938,15 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         seasonTintUniform.value.copy(_sTintA);
         seasonMixUniform.value = isDream ? 0 : sMix;
         seasonFrostUniform.value = isDream ? 0 : sFrost;
+        seasonSpringUniform.value = isDream ? 0 : sw[0];
+        seasonAutumnUniform.value = isDream ? 0 : sw[2];
+        seasonWinterUniform.value = isDream ? 0 : sw[3];
+        wetnessUniform.value = isDream ? 0 : clamp(ENV.wetness, 0, 1);
+        rainIntensityUniform.value = isDream ? 0 : clamp(ENV.rain, 0, 1);
+        rainTimeUniform.value = game.t || 0;
+        skyHorizonUniform.value.copy(env.hor);
+        windUniform.value.set(ENV.windX, ENV.windZ);
+        gustUniform.value = ENV.gust;
         if (typeof tuftMat !== "undefined" && tuftMat) {
           tuftMat.color.copy(_sTuftA).lerp(new THREE.Color("#b4a8f6"), dreamAmt * 0.65);
         }
@@ -10876,6 +10959,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         let lunarEclipseAmt = 0;
         let moonSize = 1.0;
         let moonVis = clamp(env.glow * 1.15, 0, 1);
+        let moonPhaseVal = ENV.moonPhase;
         const moonTint = new THREE.Color("#fff5dc");
 
         if (typeof eventSystem !== "undefined" && eventSystem.active) {
@@ -10887,6 +10971,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
             env.glow = Math.max(env.glow, 0.78);
             env.stars = Math.max(env.stars, 0.92);
             moonVis = 1.0;
+            moonPhaseVal = 0.5;
             if (aid === "lunar_eclipse") {
               lunarEclipseAmt = 1.0;
               moonSize = 1.45;
@@ -10905,6 +10990,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
             env.glow = Math.max(env.glow, 0.72);
             env.stars = Math.max(env.stars, 0.9);
             moonVis = 1.0;
+            moonPhaseVal = 0.5;
             moonSize = 1.55;
             moonTint.set("#84cbff");
           } else if (aid === "giant_moon") {
@@ -10913,6 +10999,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
             env.glow = Math.max(env.glow, 0.68);
             env.stars = Math.max(env.stars, 0.85);
             moonVis = 1.0;
+            moonPhaseVal = 0.5;
             moonSize = 3.2;
             moonTint.set("#ffecc4");
           } else if (aid === "planetary_alignment" || aid === "star_storm") {
@@ -10954,12 +11041,22 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           env.stars = 0;
           moonVis = 0;
         }
-        const az = ((ENV.hour - 6) / 12) * Math.PI;
-        sunDir
-          .set(Math.cos(az) * 0.8 + 0.3, Math.max(0.12, env.elev), -0.55)
-          .normalize();
-        const maz = az + Math.PI * 0.88;
-        moonDir.set(Math.cos(maz) * 0.72, 0.38 + Math.max(0, env.glow) * 0.25, 0.56).normalize();
+        // Continuous 24-hour astronomical solar & lunar arc (East -> Zenith -> West)
+        const sunAngle = ((ENV.hour - 6) / 24) * Math.PI * 2;
+        const seasonTilt = (sw[2] + sw[3]) * 0.14 - sw[1] * 0.08;
+        sunDir.set(Math.cos(sunAngle), Math.sin(sunAngle) * 0.92, -0.34 - seasonTilt).normalize();
+        moonDir.set(-Math.cos(sunAngle) * 0.92, Math.max(0.14, -Math.sin(sunAngle) * 0.78 + 0.12), 0.36).normalize();
+        const dayWeight = smooth(0.0, 0.24, sunDir.y);
+        _lightDirDay.copy(sunDir);
+        _lightDirDay.y = Math.max(0.14, _lightDirDay.y);
+        _lightDirDay.normalize();
+        _lightDirNight.copy(moonDir);
+        _lightDirNight.y = Math.max(0.22, _lightDirNight.y);
+        _lightDirNight.normalize();
+        _lightDirFinal.copy(_lightDirNight).lerp(_lightDirDay, dayWeight).normalize();
+        const lightFlash = isDream || isMuseum || isHome ? 0 : climate.lightningFlash;
+        const moonFullness = 1 - Math.abs(moonPhaseVal - 0.5) * 1.1;
+        _moonLightCol.copy(moonTint).lerp(env.sun, 0.35);
 
         skyMat.uniforms.uZen.value.copy(env.zen);
         skyMat.uniforms.uHor.value.copy(env.hor);
@@ -10969,23 +11066,27 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         skyMat.uniforms.uMoonTint.value.copy(moonTint);
         skyMat.uniforms.uMoonSize.value = moonSize;
         skyMat.uniforms.uMoonVis.value = moonVis;
+        skyMat.uniforms.uMoonPhase.value = moonPhaseVal;
         skyMat.uniforms.uEclipse.value = eclipseAmt;
         skyMat.uniforms.uLunarEclipse.value = lunarEclipseAmt;
         skyMat.uniforms.uCloudLit.value.copy(env.cl);
         skyMat.uniforms.uCloudShade.value.copy(env.cs);
         skyMat.uniforms.uCloudDense.value = sCloud;
+        skyMat.uniforms.uCloudCover.value = isDream || isMuseum || isHome ? 0.2 : env.cloudCover;
+        skyMat.uniforms.uLightning.value = lightFlash;
         skyMat.uniforms.uStars.value = env.stars;
         skyMat.uniforms.uRain.value = Math.max(ENV.rain, ENV.snow * 0.55);
         skyMat.uniforms.uDream.value = dreamAmt;
-        sun.color.copy(env.sun);
-        sun.intensity = env.sunI;
+        sun.color.copy(_moonLightCol).lerp(env.sun, dayWeight);
+        sun.intensity = Math.max(0.28, env.sunI * dayWeight + (0.34 + moonFullness * 0.22) * (1 - dayWeight)) + lightFlash * 0.85;
         hemi.color.copy(env.hs);
         hemi.groundColor.copy(env.hg);
-        hemi.intensity = env.hi;
+        hemi.intensity = env.hi + lightFlash * 0.3;
         scene.fog.color.copy(env.hor);
         const snowDensFrac = clamp(((ENV.snowDensity || 3) - 1) / 4, 0, 1);
-        const morningFog = ss.idx === 2 && ENV.hour >= 5.5 && ENV.hour <= 9.5 ? 0.82 : 1.0;
-        const fogScale = isMuseum ? 0.55 : clamp((1 - ENV.snow * (0.12 + snowDensFrac * 0.25 + ENV.gust * 0.14)) * sFog * morningFog, 0.44, 1.08);
+        const morningFog = ENV.hour >= 5.5 && ENV.hour <= 9.5 ? 1 - sw[2] * 0.18 : 1.0;
+        const rainFog = 1 - ENV.rain * 0.18;
+        const fogScale = isMuseum ? 0.55 : clamp((1 - ENV.snow * (0.12 + snowDensFrac * 0.25 + ENV.gust * 0.14)) * sFog * morningFog * rainFog, 0.44, 1.08);
         scene.fog.near = isMuseum ? 180 : FOG_N * fogScale;
         scene.fog.far = isMuseum ? 560 : FOG_F * fogScale;
         seaMat.uniforms.uFog.value.copy(env.hor);
@@ -11023,7 +11124,9 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         $("clockL").textContent = isDream ? "DREAM REALM" : env.label;
         const sb = $("seasonBadge");
         if (sb) {
-          sb.textContent = isDream ? "· LUCID SKY" : `· ${ss.cur.name.toUpperCase()}`;
+          const wIcon = ENV.snow > 0.18 ? " ❄" : ENV.rain > 0.18 ? " ☂" : "";
+          const wLabel = ss.idx === 3 && !isDream && climate.winterStage >= 4 ? ` · DEEP ${ss.cur.name.toUpperCase()}` : ` · ${ss.cur.name.toUpperCase()}`;
+          sb.textContent = isDream ? "· LUCID SKY" : `${wLabel.trimStart()}${wIcon}`;
           sb.classList.toggle("dream", isDream);
         }
         const hh = ((ENV.hour % 24) + 24) % 24;
@@ -11453,8 +11556,8 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       );
       confetti.frustumCulled = false;
       scene.add(confetti);
-      /* rain */
-      const RN = 1600,
+      /* rain + pooled ground splashes */
+      const RN = Q_.name === "LOW" ? (MOBILE ? 720 : 960) : 1600,
         rGeo = new THREE.BufferGeometry(),
         rOff = new Float32Array(RN * 3),
         rPos = new Float32Array(RN * 6);
@@ -11475,6 +11578,39 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       );
       rainMesh.frustumCulled = false;
       scene.add(rainMesh);
+      const RSN = Q_.name === "LOW" || MOBILE ? 56 : 120;
+      const rsGeo = new THREE.BufferGeometry(),
+        rsPos = new Float32Array(RSN * 3),
+        rsState = Array.from({ length: RSN }, () => ({ x: 0, z: 0, life: Math.random(), spd: RR(1.8, 3.2) }));
+      rsGeo.setAttribute("position", new THREE.BufferAttribute(rsPos, 3));
+      const splashTex = canvasTex(
+        64,
+        64,
+        (g) => {
+          g.strokeStyle = "rgba(255,255,255,0.92)";
+          g.lineWidth = 3.2;
+          g.beginPath();
+          g.ellipse(32, 32, 22, 11, 0, 0, Math.PI * 2);
+          g.stroke();
+          g.fillStyle = "rgba(235,244,255,0.65)";
+          g.beginPath();
+          g.arc(32, 27, 4.5, 0, Math.PI * 2);
+          g.fill();
+        },
+        false,
+      );
+      const rainSplashMat = new THREE.PointsMaterial({
+        map: splashTex,
+        size: 0.95,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        color: "#eef6ff",
+      });
+      const rainSplashMesh = new THREE.Points(rsGeo, rainSplashMat);
+      rainSplashMesh.frustumCulled = false;
+      rainSplashMesh.visible = false;
+      scene.add(rainSplashMesh);
       /* snow — 4-layer pooled GPU winter snowfall with 2x2 flake atlas, wind swirls, wake interaction & camera flakes */
       const snowTex = canvasTex(
         128,
@@ -11867,7 +12003,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         A.engG.gain.value = 0;
         es.connect(A.engF).connect(A.engG).connect(A.master);
         es.start();
-        // rain
+        // rain (crisp drops + soft low rain body)
         const rs = C.createBufferSource();
         rs.buffer = A.noise;
         rs.loop = true;
@@ -11879,6 +12015,17 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         A.rainG.gain.value = 0;
         rs.connect(rf).connect(A.rainG).connect(A.master);
         rs.start();
+        const rls = C.createBufferSource();
+        rls.buffer = A.noise;
+        rls.loop = true;
+        const rlf = C.createBiquadFilter();
+        rlf.type = "lowpass";
+        rlf.frequency.value = 380;
+        rlf.Q.value = 0.7;
+        A.rainLowG = C.createGain();
+        A.rainLowG.gain.value = 0;
+        rls.connect(rlf).connect(A.rainLowG).connect(A.master);
+        rls.start();
         // gentle winter wind for snow
         const ss = C.createBufferSource();
         ss.buffer = A.noise;
@@ -12448,6 +12595,25 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           out: A.sfx,
         });
       }
+      function playThunder(intensity = 0.65) {
+        if (!A.ctx || A.muted || !game.started) return;
+        const C = A.ctx;
+        const t = C.currentTime;
+        const src = C.createBufferSource();
+        src.buffer = A.noise;
+        src.loop = true;
+        const lp = C.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.setValueAtTime(140 + intensity * 65, t);
+        lp.frequency.exponentialRampToValueAtTime(48, t + 2.4);
+        const g = C.createGain();
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.075 * clamp(intensity, 0.2, 1.0), t + 0.14);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 2.7);
+        src.connect(lp).connect(g).connect(A.master);
+        src.start(t);
+        src.stop(t + 2.8);
+      }
       function sfxBoost(kind = "car", pitchMult = 1.0) {
         if (!A.ctx || A.muted) return;
         const C = A.ctx;
@@ -12823,15 +12989,42 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           b.setAttribute("aria-pressed", String(on));
         });
       }
+      function syncAutoWeatherUI() {
+        const qb = $("qmAutoWeatherBtn");
+        if (qb) {
+          const isAuto = climate.autoWeather && !climate.manualWeather;
+          qb.classList.toggle("on", isAuto);
+          qb.setAttribute("aria-pressed", String(isAuto));
+          qb.textContent = isAuto ? "✦ Seasonal Weather: Auto" : "✦ Seasonal Weather: Manual";
+        }
+      }
       syncSnowDensityUI();
+      syncAutoWeatherUI();
       document.querySelectorAll("#qmSnowRow [data-snowd]").forEach((b) => {
         b.onclick = () => {
-          ENV.snowDensity = clamp(+b.dataset.snowd || 3, 1, 5);
+          const chosen = clamp(+b.dataset.snowd || 3, 1, 5);
+          ENV.snowDensity = chosen;
+          climate.manualSnowDensity = chosen;
           try { localStorage.setItem("pw-snow-density", ENV.snowDensity); } catch (_) {}
           syncSnowDensityUI();
+          syncAutoWeatherUI();
           toast(`❄ Snowfall · ${SNOW_LABELS[ENV.snowDensity] || "Heavy"}`);
         };
       });
+      if ($("qmAutoWeatherBtn")) {
+        $("qmAutoWeatherBtn").onclick = () => {
+          climate.autoWeather = !climate.autoWeather;
+          if (climate.autoWeather) {
+            climate.manualWeather = null;
+            climate.manualSnowDensity = null;
+            climate.phaseTimer = Math.min(climate.phaseTimer, 6);
+            toast("✦ Seasonal Weather: Auto resumed");
+          } else {
+            toast("✦ Seasonal Weather: Manual hold");
+          }
+          syncAutoWeatherUI();
+        };
+      }
       if ($("qmClose")) $("qmClose").onclick = closeQualityMenu;
       document.addEventListener("pointerdown", (e) => {
         const qmEl = $("qualityMenu");
@@ -12900,30 +13093,46 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         clearTimeout(toast.h);
         toast.h = setTimeout(() => el.classList.remove("show"), 1900);
       }
+      function syncTimeUI() {
+        const ab = $("autoBtn");
+        if (ab) {
+          ab.classList.toggle("on", ENV.auto);
+          ab.setAttribute("aria-pressed", String(ENV.auto));
+          const sp = ab.querySelector("span:last-child");
+          if (sp) sp.textContent = ENV.auto ? "Auto" : "Paused";
+        }
+        document.querySelectorAll("[data-t]").forEach((x) => {
+          const val = +x.dataset.t;
+          const diff = Math.abs((((ENV.hour - val) + 36) % 24) - 12);
+          const selected = (!ENV.auto || ENV.seekingTarget || !game.started) ? val === ENV.target : diff < 1.1;
+          x.classList.toggle("on", selected);
+          x.setAttribute("aria-pressed", String(selected));
+        });
+      }
       document.querySelectorAll("[data-t]").forEach(
         (b) =>
           (b.onclick = () => {
-            ENV.auto = false;
-            $("autoBtn").classList.remove("on");
-            $("autoBtn").setAttribute("aria-pressed", "false");
-            ENV.target = +b.dataset.t;
-            document.querySelectorAll("[data-t]").forEach((x) => {
-              const selected = +x.dataset.t === ENV.target;
-              x.classList.toggle("on", selected);
-              x.setAttribute("aria-pressed", String(selected));
-            });
+            const h = +b.dataset.t;
+            ENV.target = h;
+            if (!game.started || b.closest("#intro")) {
+              ENV.hour = h;
+              ENV.seekingTarget = false;
+              ENV.auto = true;
+              ENV.userChoseStartTime = true;
+              applyEnv();
+            } else {
+              ENV.seekingTarget = true;
+            }
+            syncTimeUI();
           }),
       );
       $("autoBtn").onclick = () => {
         ENV.auto = !ENV.auto;
-        $("autoBtn").classList.toggle("on", ENV.auto);
-        $("autoBtn").setAttribute("aria-pressed", String(ENV.auto));
-        if (ENV.auto)
-          document.querySelectorAll("[data-t]").forEach((x) => {
-            x.classList.remove("on");
-            x.setAttribute("aria-pressed", "false");
-          });
+        ENV.seekingTarget = false;
+        syncTimeUI();
+        if (game.started) toast(ENV.auto ? "☼ Time cycle resumed" : "⏸ Time cycle paused");
       };
+      syncTimeUI();
       function syncWeatherUI() {
         $("rainBtn").classList.toggle("on", ENV.rainOn);
         $("rainBtn").setAttribute("aria-pressed", String(ENV.rainOn));
@@ -12936,21 +13145,42 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         $("introSnowBtn").setAttribute("aria-pressed", String(ENV.snowOn));
         $("introSnowBtn").textContent = ENV.snowOn ? "❄ Snow · on" : "❄ Snow · off";
         if ($("tSnow")) $("tSnow").classList.toggle("on", ENV.snowOn);
+        syncAutoWeatherUI();
       }
       function toggleRain() {
         ENV.rainOn = !ENV.rainOn;
-        if (ENV.rainOn) ENV.snowOn = false;
+        if (ENV.rainOn) {
+          ENV.snowOn = false;
+          climate.manualWeather = "rain";
+          climate.rainTarget = 0.78;
+          climate.snowTarget = 0;
+          climate.cloudCover = Math.max(climate.cloudCover, 0.78);
+        } else {
+          climate.manualWeather = null;
+          climate.rainTarget = 0;
+          climate.phase = "clear";
+          climate.phaseTimer = 42;
+        }
         syncWeatherUI();
-        if (game.started) toast(ENV.rainOn ? "☂ Gentle rain" : "☀ Fair skies");
+        if (game.started) toast(ENV.rainOn ? "☂ Rain shower" : "☀ Clearing skies");
       }
       function toggleSnow() {
         ENV.snowOn = !ENV.snowOn;
         if (ENV.snowOn) {
           ENV.rainOn = false;
+          climate.manualWeather = "snow";
+          climate.snowTarget = 0.92;
+          climate.rainTarget = 0;
+          climate.cloudCover = Math.max(climate.cloudCover, 0.72);
           ENV.snowAccum = Math.max(ENV.snowAccum, 0.22);
+        } else {
+          climate.manualWeather = null;
+          climate.snowTarget = 0;
+          climate.phase = "clear";
+          climate.phaseTimer = 42;
         }
         syncWeatherUI();
-        if (game.started) toast(ENV.snowOn ? `❄ ${SNOW_LABELS[ENV.snowDensity] || "Heavy"} snowfall` : "☀ Snow melting");
+        if (game.started) toast(ENV.snowOn ? `❄ ${SNOW_LABELS[ENV.snowDensity] || "Heavy"} snowfall` : "☀ Snow easing");
       }
       $("rainBtn").onclick = toggleRain;
       $("introRainBtn").onclick = toggleRain;
@@ -13275,6 +13505,9 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         document.body.classList.remove("hidehud");
         game.regionId = null;
         game.lapT = 0;
+        syncTimeUI();
+        syncWeatherUI();
+        applyEnv();
         if (typeof initUpcomingEvents === "function") initUpcomingEvents();
       }
       function resetWorld() {
@@ -16530,6 +16763,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         car.skin = g;
         g.position.set(0, 0, 0);
         g.quaternion.identity();
+        g.scale.set(1, 1, 1);
         car.g.add(g);
         const u = g.userData;
         car.body = u.body || g;
@@ -20911,6 +21145,32 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
             takenCoins: [...takenCoins],
             discovered: [...discovered],
             visited: [...visited],
+            worldTime: {
+              hour: ENV.hour,
+              target: ENV.target,
+              auto: ENV.auto,
+              dayCount: ENV.dayCount || 0,
+              moonPhase: ENV.moonPhase ?? 0.48,
+            },
+            climate: {
+              autoWeather: climate.autoWeather,
+              manualWeather: climate.manualWeather,
+              manualSnowDensity: climate.manualSnowDensity,
+              phase: climate.phase,
+              phaseTimer: climate.phaseTimer,
+              phaseDur: climate.phaseDur,
+              cycleStep: climate.cycleStep,
+              cloudCover: climate.cloudCover,
+              rainTarget: climate.rainTarget,
+              snowTarget: climate.snowTarget,
+              snowDensityTarget: climate.snowDensityTarget,
+              winterStage: climate.winterStage,
+              snowAccum: ENV.snowAccum,
+              wetness: ENV.wetness,
+              snow: ENV.snow,
+              rain: ENV.rain,
+              snowDensity: ENV.snowDensity,
+            },
           });
           try {
             localStorage.setItem(SAVE_KEY, buildPayload());
@@ -20991,6 +21251,40 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
               auto: d.season.auto !== false,
             };
           }
+          if (d.worldTime && typeof d.worldTime === "object" && !ENV.userChoseStartTime) {
+            if (Number.isFinite(d.worldTime.hour)) ENV.hour = ((d.worldTime.hour % 24) + 24) % 24;
+            if (Number.isFinite(d.worldTime.target)) ENV.target = ((d.worldTime.target % 24) + 24) % 24;
+            else ENV.target = ENV.hour;
+            if (typeof d.worldTime.auto === "boolean") ENV.auto = d.worldTime.auto;
+            if (Number.isFinite(d.worldTime.dayCount)) ENV.dayCount = Math.max(0, d.worldTime.dayCount | 0);
+            if (Number.isFinite(d.worldTime.moonPhase)) ENV.moonPhase = ((d.worldTime.moonPhase % 1) + 1) % 1;
+          }
+          if (d.climate && typeof d.climate === "object") {
+            if (typeof d.climate.autoWeather === "boolean") climate.autoWeather = d.climate.autoWeather;
+            if (d.climate.manualWeather === "rain" || d.climate.manualWeather === "snow" || d.climate.manualWeather === null) {
+              climate.manualWeather = d.climate.manualWeather;
+            }
+            if (d.climate.manualSnowDensity === null || [1, 2, 3, 4, 5].includes(+d.climate.manualSnowDensity)) {
+              climate.manualSnowDensity = d.climate.manualSnowDensity ? +d.climate.manualSnowDensity : null;
+            }
+            if (typeof d.climate.phase === "string") climate.phase = d.climate.phase;
+            if (Number.isFinite(d.climate.phaseTimer)) climate.phaseTimer = Math.max(0, d.climate.phaseTimer);
+            if (Number.isFinite(d.climate.phaseDur)) climate.phaseDur = clamp(d.climate.phaseDur, 12, 120);
+            if (Number.isFinite(d.climate.cycleStep)) climate.cycleStep = Math.max(0, d.climate.cycleStep | 0);
+            if (Number.isFinite(d.climate.cloudCover)) climate.cloudCover = clamp(d.climate.cloudCover, 0, 1);
+            if (Number.isFinite(d.climate.rainTarget)) climate.rainTarget = clamp(d.climate.rainTarget, 0, 1);
+            if (Number.isFinite(d.climate.snowTarget)) climate.snowTarget = clamp(d.climate.snowTarget, 0, 1);
+            if ([1, 2, 3, 4, 5].includes(+d.climate.snowDensityTarget)) climate.snowDensityTarget = +d.climate.snowDensityTarget;
+            if ([1, 2, 3, 4, 5].includes(+d.climate.winterStage)) climate.winterStage = +d.climate.winterStage;
+            if (Number.isFinite(d.climate.snowAccum)) ENV.snowAccum = clamp(d.climate.snowAccum, 0, 1);
+            if (Number.isFinite(d.climate.wetness)) ENV.wetness = clamp(d.climate.wetness, 0, 1);
+            if (Number.isFinite(d.climate.snow)) ENV.snow = clamp(d.climate.snow, 0, 1);
+            if (Number.isFinite(d.climate.rain)) ENV.rain = clamp(d.climate.rain, 0, 1);
+            if ([1, 2, 3, 4, 5].includes(+d.climate.snowDensity)) ENV.snowDensity = +d.climate.snowDensity;
+            ENV.rainOn = climate.manualWeather === "rain" || climate.rainTarget > 0.15;
+            ENV.snowOn = climate.manualWeather === "snow" || climate.snowTarget > 0.15;
+          }
+          climate.lastSeasonIdx = progress.season ? (progress.season.idx | 0) % 4 : 0;
           if (d.worldMemory && typeof d.worldMemory === "object") {
             Object.assign(progress.worldMemory, d.worldMemory);
             if (!progress.worldMemory.villages) progress.worldMemory.villages = {};
@@ -21063,6 +21357,10 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         updGoldHud();
         updTitleBadge();
         updMissionHud();
+        if (typeof syncTimeUI === "function") syncTimeUI();
+        if (typeof syncWeatherUI === "function") syncWeatherUI();
+        if (typeof syncSnowDensityUI === "function") syncSnowDensityUI();
+        if (typeof applyEnv === "function") applyEnv();
         if (typeof initUpcomingEvents === "function") initUpcomingEvents();
       }
 
@@ -21542,15 +21840,37 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         if (!progress.worldMemory.visitedSeasons.includes(progress.season.idx)) {
           progress.worldMemory.visitedSeasons.push(progress.season.idx);
         }
-        if (progress.season.idx === 3 && !ENV.snowOn) {
-          // Gentle seasonal snow awakening in Winter if desired
-          ENV.snowAccum = Math.max(ENV.snowAccum, 0.28);
+        climate.winterStage = progress.season.idx === 3 ? 1 : 1;
+        climate.cycleStep = 0;
+        if (climate.autoWeather && !climate.manualWeather) {
+          if (progress.season.idx === 3) {
+            climate.phase = "light_snow";
+            climate.phaseDur = 45;
+            climate.phaseTimer = 45;
+            climate.snowTarget = 0.42;
+            climate.rainTarget = 0;
+            climate.snowDensityTarget = 1;
+            climate.cloudCover = Math.max(climate.cloudCover, 0.58);
+            ENV.snowAccum = Math.max(ENV.snowAccum, 0.14);
+          } else if (progress.season.idx === 0 || progress.season.idx === 2) {
+            climate.snowTarget = 0;
+            climate.phase = "partly_cloudy";
+            climate.phaseTimer = 28;
+          } else {
+            climate.snowTarget = 0;
+            climate.rainTarget = 0;
+            climate.phase = "clear";
+            climate.phaseTimer = 48;
+          }
+          ENV.rainOn = climate.rainTarget > 0.15;
+          ENV.snowOn = climate.snowTarget > 0.15;
+          syncWeatherUI();
         }
         applyEnv();
         checkMissions();
         checkAchievements();
         saveProgress();
-        toast(`✦ Season: ${SEASONS[progress.season.idx].name}`);
+        toast(`${SEASONS[progress.season.idx].icon} Season: ${SEASONS[progress.season.idx].name}`);
       }
       function recordMemoryTrace(x, y, z, kind) {
         const tr = progress.worldMemory.traces;
@@ -21855,10 +22175,26 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         eventGroup.add(pk);
         eventSystem.pickupMesh = pk;
       }
+      const NIGHT_ASTRO_IDS = new Set([
+        "lunar_halo", "meteor_shower", "aurora", "eclipse_moon",
+        "lunar_eclipse", "blue_moon", "giant_moon", "star_storm", "planetary_alignment",
+      ]);
+      const DAY_EVENT_IDS = new Set(["solar_eclipse", "rainbow_arc", "butterfly_bloom", "fog_morning"]);
       function pickScheduledEvent(excludeIds = []) {
-        const astroPool = WORLD_EVENTS.filter((e) => (e.isAstro || e.cat === "Sky" || e.rarity === "mythical" || e.rarity === "legendary") && !excludeIds.includes(e.id));
+        const sIdx = typeof progress !== "undefined" && progress.season ? (progress.season.idx | 0) % 4 : 0;
+        const isNight = env.glow >= 0.42;
+        const seasonAndTimeFit = (e) => {
+          if (excludeIds.includes(e.id)) return false;
+          if (e.id === "snowstorm" && sIdx === 1) return false;
+          if (e.id === "butterfly_bloom" && sIdx === 3) return false;
+          if (!isNight && NIGHT_ASTRO_IDS.has(e.id) && env.glow < 0.24) return false;
+          if (isNight && DAY_EVENT_IDS.has(e.id) && env.glow > 0.65) return false;
+          return true;
+        };
+        const fitPool = WORLD_EVENTS.filter(seasonAndTimeFit);
+        const astroPool = fitPool.filter((e) => e.isAstro || e.cat === "Sky" || e.rarity === "mythical" || e.rarity === "legendary");
         const basePool = WORLD_EVENTS.filter((e) => !excludeIds.includes(e.id));
-        const pool = Math.random() < 0.68 && astroPool.length ? astroPool : basePool.length ? basePool : WORLD_EVENTS;
+        const pool = Math.random() < 0.68 && astroPool.length ? astroPool : fitPool.length ? fitPool : basePool.length ? basePool : WORLD_EVENTS;
         return pool[Math.floor(Math.random() * pool.length)];
       }
       function initUpcomingEvents() {
@@ -22001,6 +22337,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         }
       }
       function endWorldEvent() {
+        const prevEv = eventSystem.active;
         eventSystem.active = null;
         eventSystem.timer = 0;
         eventSystem.pickupActive = false;
@@ -22013,6 +22350,13 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         dynMusic.eventMood = 0;
         dynMusic.mode = "explore";
         if ($("eventTag")) $("eventTag").classList.remove("show");
+        if (prevEv && (prevEv.id === "snowstorm" || prevEv.id === "glow_rain") && !climate.manualWeather) {
+          climate.rainTarget = 0;
+          climate.snowTarget = progress.season?.idx === 3 ? 0.45 : 0;
+          ENV.rainOn = false;
+          ENV.snowOn = climate.snowTarget > 0.15;
+          syncWeatherUI();
+        }
         updateAstroPanel();
       }
       function triggerWorldEvent(idOrRandom = "") {
@@ -22021,7 +22365,10 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         if (idOrRandom) {
           ev = WORLD_EVENTS.find((e) => e.id === idOrRandom) || WORLD_EVENTS[0];
         } else if (eventSystem.upcoming.length) {
-          ev = eventSystem.upcoming.shift().ev;
+          const cand = eventSystem.upcoming.shift().ev;
+          const sIdx = progress.season ? (progress.season.idx | 0) % 4 : 0;
+          const badFit = (cand.id === "snowstorm" && sIdx === 1) || (NIGHT_ASTRO_IDS.has(cand.id) && env.glow < 0.2);
+          ev = badFit ? pickScheduledEvent([cand.id]) : cand;
         } else {
           ev = pickScheduledEvent();
         }
@@ -22034,10 +22381,13 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         if (ev.id === "snowstorm") {
           ENV.snowOn = true;
           ENV.rainOn = false;
+          climate.snowTarget = 1.0;
+          climate.snowDensityTarget = Math.max(climate.snowDensityTarget, 4);
           syncWeatherUI();
         } else if (ev.id === "glow_rain") {
           ENV.rainOn = true;
           ENV.snowOn = false;
+          climate.rainTarget = 0.72;
           syncWeatherUI();
         } else if (ev.id === "aurora") {
           eventSystem.auroraMesh.visible = true;
@@ -24276,11 +24626,12 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           const cur = eventSystem.active;
           const ss = currentSeasonState();
           const wm = progress.worldMemory || { villages: {}, forestCairns: [], traces: [], monoliths: 0, dreamVisits: 0 };
+          const wPhaseLabel = (climate.phase || "clear").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
           const top = document.createElement("div");
           top.className = "pw-summary-bar";
           top.innerHTML = `
-            <span class="tiny">Active Event: <b style="color:var(--teal)">${cur ? `${cur.icon} ${cur.name} (${Math.ceil(eventSystem.timer)}s)` : "Calm Horizon (Next arriving soon)"}</b></span>
-            <span class="tiny">Season: <b>${ss.cur.icon} ${ss.cur.name} (${progress.season.auto ? "Auto" : "Pinned"})</b> · Witnessed: <b>${progress.stats.eventsParticipated || 0}</b></span>`;
+            <span class="tiny">Active Event: <b style="color:var(--teal)">${cur ? `${cur.icon} ${cur.name} (${Math.ceil(eventSystem.timer)}s)` : "Calm Horizon (Next arriving soon)"}</b> · Weather: <b>${wPhaseLabel}${ss.idx === 3 ? ` (Stage ${climate.winterStage}/5)` : ""}</b></span>
+            <span class="tiny">Season: <b>${ss.cur.icon} ${ss.cur.name} (${Math.round(ss.frac * 100)}% · ${progress.season.auto ? "Auto" : "Pinned"})</b> · Day <b>${(ENV.dayCount || 0) + 1}</b> · Witnessed: <b>${progress.stats.eventsParticipated || 0}</b></span>`;
           body.appendChild(top);
 
           const sSec = document.createElement("div");
@@ -26466,6 +26817,10 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         WSm = new THREE.Vector3(-0.22, 0.22, 0.22),
         ZAX = new THREE.Vector3(0, 0, 1);
       function updateButterflies(dt) {
+        const isBloomEv = typeof eventSystem !== "undefined" && eventSystem.active && eventSystem.active.id === "butterfly_bloom";
+        const hideFlies = !isBloomEv && (seasonWinterUniform.value > 0.45 || ENV.rain > 0.25 || ENV.snow > 0.2 || env.glow > 0.65);
+        wingR.visible = wingL.visible = !hideFlies;
+        if (hideFlies) return;
         const t = game.t;
         for (let i = 0; i < BN2; i++) {
           const f = flies[i];
@@ -26539,10 +26894,16 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       })();
       const grassTime = { value: 0 },
         tuftMat = toon(0xffffff, { side: THREE.DoubleSide });
+      tuftMat.customProgramCacheKey = () => "pw_tuft_season_v2";
       tuftMat.onBeforeCompile = (sh) => {
         sh.uniforms.uTime = grassTime;
+        sh.uniforms.uWind = windUniform;
+        sh.uniforms.uGust = gustUniform;
+        sh.uniforms.uSnowAcc = snowAccumUniform;
+        sh.uniforms.uSnowLit = snowLitUniform;
+        sh.uniforms.uWinter = seasonWinterUniform;
         sh.vertexShader =
-          "uniform float uTime;\n" +
+          "uniform float uTime, uGust;\nuniform vec2 uWind;\n" +
           sh.vertexShader.replace(
             "#include <begin_vertex>",
             `#include <begin_vertex>
@@ -26551,7 +26912,17 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
   #else
   float gph=0.;
   #endif
-  transformed.x+=sin(uTime*2.1+gph)*position.y*.25;transformed.z+=cos(uTime*1.7+gph)*position.y*.14;`,
+  float swayAmp=1.0+uGust*1.4;
+  transformed.x+=(uWind.x*0.14*uGust+sin(uTime*(2.1+uGust*1.3)+gph)*.25*swayAmp)*position.y;
+  transformed.z+=(uWind.y*0.14*uGust+cos(uTime*(1.7+uGust*1.1)+gph)*.14*swayAmp)*position.y;`,
+          );
+        sh.fragmentShader =
+          "uniform float uSnowAcc, uWinter;\nuniform vec3 uSnowLit;\n" +
+          sh.fragmentShader.replace(
+            "#include <normal_fragment_begin>",
+            `#include <normal_fragment_begin>
+  float _tFrost=clamp(max(uSnowAcc*0.85,uWinter*0.42),0.0,0.88);
+  if(_tFrost>0.01) diffuseColor.rgb=mix(diffuseColor.rgb,uSnowLit,_tFrost);`,
           );
       };
       const TG = 2.3,
@@ -28029,8 +28400,9 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         }
         const fCarId = (progress.home?.featuredCars?.[0]) || progress.selectedCar || "rover";
         const fCarDef = CAR_COLLECTION.find((c) => c.id === fCarId) || CAR_COLLECTION[0];
-        if (fCarDef && typeof buildCarSkin === "function") {
-          const dispCar = buildCarSkin(fCarDef);
+        if (fCarDef && typeof createCarMesh === "function") {
+          const dispMat = typeof museumCarMat !== "undefined" ? museumCarMat : carMat;
+          const dispCar = createCarMesh(fCarDef.id, dispMat, outlined, progress.carUpgrades?.[fCarDef.id] || null);
           dispCar.position.set(cpX, 0.35, 0.8);
           dispCar.scale.setScalar(0.86);
           g.add(dispCar);
@@ -28275,8 +28647,9 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           const pad = outlined(new THREE.Mesh(vbox(4.2, 0.25, 6.2), toon("#dad2c0")), 0.03);
           pad.position.set(gx, HOME_BASE_Y + 0.12, gz);
           homeDynamicGroup.add(pad);
-          if (typeof buildCarSkin === "function") {
-            const cm = buildCarSkin(cDef);
+          if (typeof createCarMesh === "function") {
+            const dispMat = typeof museumCarMat !== "undefined" ? museumCarMat : carMat;
+            const cm = createCarMesh(cDef.id, dispMat, outlined, progress.carUpgrades?.[cDef.id] || null);
             cm.position.set(gx, HOME_BASE_Y + 0.3, gz);
             cm.scale.setScalar(0.82);
             homeDynamicGroup.add(cm);
@@ -28511,16 +28884,21 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
 
       function useHomeBed() {
         progress.home.bedUses = (progress.home.bedUses || 0) + 1;
-        ENV.auto = false;
         const nextHour = ENV.hour >= 18 || ENV.hour < 5 ? 8.0 : 21.5;
+        if (nextHour < ENV.hour) {
+          ENV.dayCount = (ENV.dayCount || 0) + 1;
+          ENV.moonPhase = (ENV.moonPhase + 1 / 14) % 1;
+        }
         ENV.target = nextHour;
         ENV.hour = nextHour;
+        ENV.seekingTarget = false;
+        if (typeof syncTimeUI === "function") syncTimeUI();
         if (typeof applyEnv === "function") applyEnv();
         saveProgress();
         spawnBurst(carPos.clone().add(V3().set(0, 1.5, 0)), "#ffe066", 28);
         if (typeof recordChime === "function") recordChime();
         showTip("🛏 Rested & Saved", nextHour < 12 ? "Morning Sunshine (08:00)" : "Starlight Night (21:30)", "Your journey progress is saved. Step into any Dream Cottage outdoors or press Z to plan your next trip!", 4200);
-        toast(nextHour < 12 ? "☀ Woke up refreshed at dawn · Game saved" : "🌙 Rested until starry night · Game saved");
+        toast(nextHour < 12 ? "☀ Woke up refreshed at morning · Game saved" : "🌙 Rested until starry night · Game saved");
       }
 
       function openHomeDesk() {
@@ -28920,24 +29298,35 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           if (game.started && d2 < 200 * 200) discover("Sky whale");
         }
 
-        // Seasonal falling leaves / cherry petals
+        // Seasonal falling leaves / cherry petals (driven smoothly by season weights & wind)
         const sIdx = progress.season ? progress.season.idx : 0;
         const isBloomEv = eventSystem.active && eventSystem.active.id === "butterfly_bloom";
-        const showLeaves = !inDream && !inMuseum && !inHome && (sIdx === 0 || sIdx === 2 || isBloomEv);
+        const springAmt = seasonSpringUniform.value;
+        const autumnAmt = seasonAutumnUniform.value;
+        const leafVisAmt = isBloomEv ? 1 : Math.max(springAmt * 0.65, autumnAmt);
+        const showLeaves = !inDream && !inMuseum && !inHome && leafVisAmt > 0.12 && ENV.rain < 0.75 && ENV.snow < 0.65;
         leafMesh.visible = showLeaves;
         if (showLeaves) {
-          const palette = sIdx === 2 && !isBloomEv ? leafColAutumn : leafColSpring;
+          const isAutumnMode = autumnAmt > springAmt && !isBloomEv;
+          const palette = isAutumnMode ? leafColAutumn : leafColSpring;
+          const activeLeaves = Math.max(18, Math.round(LFN * clamp(leafVisAmt, 0.25, 1)));
+          const driftX = ENV.windX * (isAutumnMode ? 5.2 + ENV.gust * 4.5 : 1.9 + ENV.gust * 1.8);
+          const driftZ = ENV.windZ * (isAutumnMode ? 3.4 + ENV.gust * 3.0 : 1.2 + ENV.gust * 1.2);
           for (let i = 0; i < LFN; i++) {
+            if (i >= activeLeaves) {
+              leafMesh.setMatrixAt(i, ZERO);
+              continue;
+            }
             const ld = leafDrops[i];
-            ld.oy -= ld.sp * dt;
+            ld.oy -= ld.sp * (isAutumnMode ? 1.15 : 0.85) * dt;
             if (ld.oy < -4) ld.oy = 32;
-            const wx = camera.position.x + ((((ld.ox + t * (sIdx === 2 ? 4.2 : 1.8) - camera.position.x) % 110) + 165) % 110) - 55;
-            const wz = camera.position.z + ((((ld.oz + Math.sin(t * 0.7 + ld.ph) * 4 - camera.position.z) % 110) + 165) % 110) - 55;
+            const wx = camera.position.x + ((((ld.ox + t * driftX - camera.position.x) % 110) + 165) % 110) - 55;
+            const wz = camera.position.z + ((((ld.oz + t * driftZ + Math.sin(t * 0.7 + ld.ph) * 4 - camera.position.z) % 110) + 165) % 110) - 55;
             const wy = Math.max(heightAt(wx, wz) + 0.3, camera.position.y - 8 + ld.oy);
             _wm.compose(
               _tp.set(wx + Math.sin(t * 1.8 + ld.ph) * 1.4, wy, wz + Math.cos(t * 1.5 + ld.ph) * 1.4),
               _tq.setFromEuler(new THREE.Euler(t * 1.7 + ld.ph, t * 2.1 + ld.ph, Math.sin(t + ld.ph))),
-              _cs.setScalar(sIdx === 2 ? 1.15 : 0.85),
+              _cs.setScalar(isAutumnMode ? 1.18 : 0.85),
             );
             leafMesh.setMatrixAt(i, _wm);
             leafMesh.setColorAt(i, palette[i % 3]);
@@ -28947,7 +29336,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         }
 
         // Bioluminescent night blooms
-        const showBlooms = !inDream && !inMuseum && !inHome && env.glow > 0.35;
+        const showBlooms = !inDream && !inMuseum && !inHome && env.glow > 0.35 && seasonWinterUniform.value < 0.75;
         nightBloomMesh.visible = showBlooms;
         if (showBlooms) {
           nbMat.opacity = clamp((env.glow - 0.35) * 1.5, 0, 0.92);
@@ -28972,7 +29361,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         }
 
         // Shooting stars at night or in Dream Realm (abundant during star_storm)
-        const starRate = inDream || (eventSystem.active && eventSystem.active.id === "star_storm") ? 0.55 : env.glow > 0.45 ? 0.14 : 0;
+        const starRate = inDream || (eventSystem.active && eventSystem.active.id === "star_storm") ? 0.55 : env.glow > 0.45 && env.cloudCover < 0.68 ? 0.14 : 0;
         for (const ss of shootingStars) {
           if (ss.life > 0) {
             ss.life -= dt;
@@ -28999,7 +29388,8 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           }
         }
 
-        const o = inHome || inMuseum ? 0 : inDream ? 0.85 : clamp((env.glow - 0.25) * 1.6, 0, 1);
+        const coldFade = clamp(1 - seasonWinterUniform.value * 1.15, 0, 1) * clamp(1 - ENV.rain * 1.4, 0, 1);
+        const o = inHome || inMuseum ? 0 : inDream ? 0.85 : clamp((env.glow - 0.25) * 1.6, 0, 1) * coldFade;
         ffMat.opacity = o;
         fireflies.visible = o > 0.02;
         if (fireflies.visible) {
@@ -29917,38 +30307,284 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       let regT = 0,
         regPending = null,
         regPendT = 0;
-      function updateWorld(dt) {
-        const t = game.t;
-        if (ENV.auto) ENV.hour = (ENV.hour + dt * 0.12) % 24;
-        else {
-          let d = ENV.target - ENV.hour;
-          if (Math.abs(d) > 12) d -= Math.sign(d) * 24;
-          ENV.hour = (ENV.hour + d * (1 - Math.exp(-2.2 * dt)) + 24) % 24;
+      function advanceWinterWeatherStage(frac) {
+        // 5 progressive Winter stages across frac 0..1 with occasional crisp clear spells
+        let stage = 1;
+        if (frac >= 0.85) stage = 5;
+        else if (frac >= 0.65) stage = 4;
+        else if (frac >= 0.42) stage = 3;
+        else if (frac >= 0.2) stage = 2;
+        climate.winterStage = stage;
+        const step = climate.cycleStep % 4;
+        if (stage === 1) {
+          // Early Winter: frost, clouds gathering, sparse flurries
+          if (step === 2) {
+            climate.phase = "partly_cloudy";
+            climate.snowTarget = 0.0;
+            climate.snowDensityTarget = 1;
+            climate.cloudCover = 0.44;
+          } else {
+            climate.phase = "light_snow";
+            climate.snowTarget = 0.42;
+            climate.snowDensityTarget = 1;
+            climate.cloudCover = 0.62;
+          }
+          climate.phaseDur = 36;
+        } else if (stage === 2) {
+          // Light Snowfall: steady light flakes building a crisp initial blanket
+          climate.phase = step === 3 ? "overcast" : "gentle_snow";
+          climate.snowTarget = step === 3 ? 0.18 : 0.64;
+          climate.snowDensityTarget = 2;
+          climate.cloudCover = 0.72;
+          climate.phaseDur = 42;
+        } else if (stage === 3) {
+          // Moderate Snowfall: consistent snowfall & drifting gusts, occasional brief clear sun break
+          if (step === 3) {
+            climate.phase = "clear";
+            climate.snowTarget = 0.0;
+            climate.snowDensityTarget = 2;
+            climate.cloudCover = 0.28;
+            climate.phaseDur = 26;
+          } else {
+            climate.phase = "steady_snow";
+            climate.snowTarget = 0.84;
+            climate.snowDensityTarget = 3;
+            climate.cloudCover = 0.84;
+            climate.phaseDur = 46;
+          }
+        } else if (stage === 4) {
+          // Heavy Snowfall / Winter Storm: dense snowfall, strong wind gusts
+          climate.phase = step === 2 ? "blizzard" : "heavy_snow";
+          climate.snowTarget = 1.0;
+          climate.snowDensityTarget = step === 2 ? 5 : 4;
+          climate.cloudCover = 0.94;
+          climate.phaseDur = 48;
+        } else {
+          // Peak Winter tapering smoothly into Late Winter thaw prep
+          climate.phase = step === 3 ? "light_snow" : "heavy_snow";
+          climate.snowTarget = step === 3 ? 0.45 : 0.82;
+          climate.snowDensityTarget = step === 3 ? 2 : 4;
+          climate.cloudCover = step === 3 ? 0.58 : 0.86;
+          climate.phaseDur = 34;
         }
-        ENV.rain = damp(ENV.rain, ENV.rainOn ? 1 : 0, 1.2, dt);
-        ENV.snow = damp(ENV.snow, ENV.snowOn ? 1 : 0, 0.9, dt);
+        climate.rainTarget = 0;
+      }
+      function pickNextSeasonalWeather() {
+        const sIdx = progress.season ? (progress.season.idx | 0) % 4 : 0;
+        const sFrac = progress.season ? clamp(progress.season.frac || 0, 0, 1) : 0;
+        climate.cycleStep++;
+        if (sIdx === 3) {
+          advanceWinterWeatherStage(sFrac);
+          climate.phaseTimer = climate.phaseDur;
+          return;
+        }
+        climate.winterStage = 1;
+        const p = climate.phase;
+        const r = Math.random();
+        if (sIdx === 0) {
+          // Spring: frequent gentle/moderate rain showers & fresh sun breaks
+          if (p === "clear") { climate.phase = "partly_cloudy"; climate.cloudCover = 0.46; climate.rainTarget = 0; climate.phaseDur = 30; }
+          else if (p === "partly_cloudy") { climate.phase = r < 0.72 ? "overcast" : "clear"; climate.cloudCover = climate.phase === "overcast" ? 0.74 : 0.22; climate.rainTarget = 0; climate.phaseDur = 24; }
+          else if (p === "overcast") { climate.phase = "light_rain"; climate.cloudCover = 0.84; climate.rainTarget = 0.36; climate.phaseDur = 32; }
+          else if (p === "light_rain") {
+            climate.phase = r < 0.65 ? "moderate_rain" : "clear";
+            climate.rainTarget = climate.phase === "moderate_rain" ? 0.64 : 0;
+            climate.cloudCover = climate.phase === "moderate_rain" ? 0.90 : 0.35;
+            climate.phaseDur = 36;
+          } else if (p === "moderate_rain") {
+            climate.phase = r < 0.32 ? "heavy_rain" : "light_rain";
+            climate.rainTarget = climate.phase === "heavy_rain" ? 0.88 : 0.32;
+            climate.cloudCover = 0.92;
+            climate.phaseDur = 28;
+          } else {
+            climate.phase = "light_rain"; climate.rainTarget = 0.3; climate.cloudCover = 0.66; climate.phaseDur = 22;
+          }
+        } else if (sIdx === 1) {
+          // Summer: mostly bright clear weather, occasional warm clouds & rare summer storms
+          if (p === "clear") { climate.phase = r < 0.55 ? "clear" : "partly_cloudy"; climate.cloudCover = climate.phase === "clear" ? 0.16 : 0.42; climate.rainTarget = 0; climate.phaseDur = 52; }
+          else if (p === "partly_cloudy") { climate.phase = r < 0.28 ? "overcast" : "clear"; climate.cloudCover = climate.phase === "overcast" ? 0.78 : 0.18; climate.rainTarget = 0; climate.phaseDur = 30; }
+          else if (p === "overcast") { climate.phase = r < 0.7 ? "heavy_rain" : "clear"; climate.rainTarget = climate.phase === "heavy_rain" ? 0.86 : 0; climate.cloudCover = climate.phase === "heavy_rain" ? 0.95 : 0.25; climate.phaseDur = 28; }
+          else if (p === "heavy_rain") { climate.phase = r < 0.45 ? "storm" : "light_rain"; climate.rainTarget = climate.phase === "storm" ? 1.0 : 0.35; climate.cloudCover = climate.phase === "storm" ? 0.98 : 0.64; climate.phaseDur = 26; }
+          else { climate.phase = "clear"; climate.rainTarget = 0; climate.cloudCover = 0.18; climate.phaseDur = 54; }
+        } else {
+          // Autumn: windy intervals, overcast skies & moderate rainfall
+          if (p === "clear") { climate.phase = "partly_cloudy"; climate.cloudCover = 0.52; climate.rainTarget = 0; climate.phaseDur = 34; }
+          else if (p === "partly_cloudy") { climate.phase = r < 0.78 ? "overcast" : "clear"; climate.cloudCover = climate.phase === "overcast" ? 0.80 : 0.28; climate.rainTarget = 0; climate.phaseDur = 26; }
+          else if (p === "overcast") { climate.phase = "light_rain"; climate.cloudCover = 0.88; climate.rainTarget = 0.38; climate.phaseDur = 30; }
+          else if (p === "light_rain") { climate.phase = r < 0.68 ? "moderate_rain" : "partly_cloudy"; climate.rainTarget = climate.phase === "moderate_rain" ? 0.68 : 0; climate.cloudCover = climate.phase === "moderate_rain" ? 0.92 : 0.45; climate.phaseDur = 38; }
+          else if (p === "moderate_rain") { climate.phase = r < 0.35 ? "heavy_rain" : "light_rain"; climate.rainTarget = climate.phase === "heavy_rain" ? 0.86 : 0.32; climate.cloudCover = 0.92; climate.phaseDur = 26; }
+          else { climate.phase = "partly_cloudy"; climate.rainTarget = 0; climate.cloudCover = 0.44; climate.phaseDur = 34; }
+        }
+        climate.snowTarget = 0;
+        climate.phaseTimer = climate.phaseDur;
+      }
+      function updateClimate(dt) {
+        const sIdx = progress.season ? (progress.season.idx | 0) % 4 : 0;
+        const sFrac = progress.season ? clamp(progress.season.frac || 0, 0, 1) : 0;
+        const activeEvId = typeof eventSystem !== "undefined" && eventSystem.active ? eventSystem.active.id : "";
+        if (climate.manualWeather === "rain") {
+          climate.rainTarget = Math.max(climate.rainTarget, 0.78);
+          climate.snowTarget = 0;
+          climate.cloudCover = damp(climate.cloudCover, 0.88, 0.6, dt);
+        } else if (climate.manualWeather === "snow") {
+          climate.snowTarget = Math.max(climate.snowTarget, 0.92);
+          climate.rainTarget = 0;
+          climate.cloudCover = damp(climate.cloudCover, 0.84, 0.6, dt);
+        } else if (activeEvId === "snowstorm") {
+          climate.snowTarget = 1.0;
+          climate.rainTarget = 0;
+          climate.snowDensityTarget = Math.max(climate.snowDensityTarget, 4);
+          climate.cloudCover = damp(climate.cloudCover, 0.94, 0.7, dt);
+        } else if (activeEvId === "glow_rain") {
+          climate.rainTarget = 0.72;
+          climate.snowTarget = 0;
+          climate.cloudCover = damp(climate.cloudCover, 0.82, 0.7, dt);
+        } else if (climate.autoWeather && game.started) {
+          const seasonChanged = climate.lastSeasonIdx !== sIdx;
+          climate.lastSeasonIdx = sIdx;
+          climate.phaseTimer -= dt;
+          // In Winter, advance stage immediately if season fraction crosses into a higher winter stage
+          const targetWinterStage = sIdx === 3 ? (sFrac >= 0.85 ? 5 : sFrac >= 0.65 ? 4 : sFrac >= 0.42 ? 3 : sFrac >= 0.2 ? 2 : 1) : 1;
+          if (seasonChanged) {
+            climate.winterStage = sIdx === 3 ? targetWinterStage : 1;
+            if (sIdx === 3) advanceWinterWeatherStage(sFrac);
+            else pickNextSeasonalWeather();
+            climate.phaseTimer = climate.phaseDur;
+          } else if (sIdx === 3 && targetWinterStage !== climate.winterStage) {
+            advanceWinterWeatherStage(sFrac);
+            climate.phaseTimer = climate.phaseDur;
+          } else if (climate.phaseTimer <= 0) {
+            pickNextSeasonalWeather();
+          }
+          if (!climate.manualSnowDensity && sIdx === 3 && ENV.snowDensity !== climate.snowDensityTarget) {
+            ENV.snowDensity = climate.snowDensityTarget;
+            syncSnowDensityUI();
+          }
+          ENV.rainOn = climate.rainTarget > 0.15;
+          ENV.snowOn = climate.snowTarget > 0.15;
+        } else {
+          climate.lastSeasonIdx = sIdx;
+        }
+        // Smooth rainfall & snowfall envelope interpolation (no abrupt switches)
+        const targetRain = activeEvId === "glow_rain" ? 0.72 : climate.manualWeather === "rain" ? 0.82 : climate.rainTarget;
+        const targetSnow = activeEvId === "snowstorm" ? 1.0 : climate.manualWeather === "snow" ? 0.94 : climate.snowTarget;
+        ENV.rain = damp(ENV.rain, targetRain, 0.48, dt);
+        ENV.snow = damp(ENV.snow, targetSnow, 0.42, dt);
+
+        // Snow accumulation & gradual Spring / warm-weather melting
         const snowDensVal = clamp(ENV.snowDensity || 3, 1, 5);
         const snowDensFrac = (snowDensVal - 1) / 4;
-        if (ENV.snowOn || (typeof eventSystem !== "undefined" && eventSystem.active && eventSystem.active.id === "snowstorm")) {
-          const accRate = 0.024 + snowDensFrac * 0.056;
-          ENV.snowAccum = Math.min(1, ENV.snowAccum + accRate * dt);
+        if (ENV.snow > 0.14) {
+          const cap = climate.manualWeather === "snow" || activeEvId === "snowstorm"
+            ? 1.0
+            : sIdx === 3
+              ? clamp(0.24 + climate.winterStage * 0.19, 0.25, 1.0)
+              : 0.82;
+          const accRate = (0.012 + snowDensFrac * 0.036) * ENV.snow;
+          if (ENV.snowAccum < cap) ENV.snowAccum = Math.min(cap, ENV.snowAccum + accRate * dt);
+        } else if (sIdx === 3 && !climate.manualWeather) {
+          // Winter ground snow stays persistent during brief clear winter days (subtle settling)
+          const minWinterBlanket = clamp(0.18 + (climate.winterStage - 1) * 0.16, 0.18, 0.85);
+          if (ENV.snowAccum > minWinterBlanket) {
+            ENV.snowAccum = Math.max(minWinterBlanket, ENV.snowAccum - 0.0025 * dt);
+          }
         } else {
-          const meltRate = 0.055 + (1 - env.glow) * 0.045;
-          ENV.snowAccum = Math.max(0, ENV.snowAccum - meltRate * dt);
+          // Gradual natural melting in Spring (slower) or when snow is manually toggled off in warm seasons
+          const sunWarm = 1 - env.glow * 0.55;
+          const baseMelt = sIdx === 0 && climate.autoWeather && !climate.manualWeather ? 0.011 : 0.042;
+          ENV.snowAccum = Math.max(0, ENV.snowAccum - baseMelt * sunWarm * dt);
         }
+
+        // Surface wetness & puddles: build during rain, evaporate gradually after rain stops
+        if (ENV.rain > 0.08 && ENV.snow < 0.25) {
+          ENV.wetness = Math.min(1, ENV.wetness + (0.032 + ENV.rain * 0.068) * dt);
+        } else {
+          const dryRate = (0.014 + (1 - env.glow) * 0.016) * (1 - ENV.rain);
+          ENV.wetness = Math.max(0, ENV.wetness - dryRate * dt);
+        }
+
+        // Storm lightning & distant thunder during heavy/storm rain
+        const stormLevel = clamp((ENV.rain - 0.72) / 0.28, 0, 1);
+        climate.lightningFlash = Math.max(0, climate.lightningFlash - dt * 3.4);
+        if (stormLevel > 0.2 && !dreamState.active && game.started) {
+          climate.thunderTimer -= dt * (0.6 + stormLevel);
+          if (climate.thunderTimer <= 0) {
+            climate.thunderTimer = RR(14, 28);
+            climate.lightningFlash = 0.55 + Math.random() * 0.45;
+            playThunder(0.45 + stormLevel * 0.45);
+          }
+        }
+      }
+      function advanceWorldClock(simSeconds, syncAfter = false) {
+        if (!Number.isFinite(simSeconds) || simSeconds <= 0) return;
+        const step = simSeconds > 4 ? Math.min(2, simSeconds / 15) : simSeconds;
+        let rem = simSeconds;
+        while (rem > 0) {
+          const d = Math.min(step, rem);
+          rem -= d;
+          if (ENV.auto) {
+            const prevH = ENV.hour;
+            ENV.hour = (ENV.hour + d * DAY_RATE) % 24;
+            if (ENV.hour < prevH) {
+              ENV.dayCount = (ENV.dayCount || 0) + 1;
+              ENV.moonPhase = (ENV.moonPhase + 1 / 14) % 1;
+            }
+          }
+          if (progress.season && progress.season.auto) {
+            progress.season.frac += d * SEASON_RATE;
+            while (progress.season.frac >= 1) {
+              progress.season.frac -= 1;
+              progress.season.idx = (progress.season.idx + 1) % 4;
+              if (!progress.worldMemory.visitedSeasons.includes(progress.season.idx)) {
+                progress.worldMemory.visitedSeasons.push(progress.season.idx);
+              }
+              if (syncAfter) toast(`${SEASONS[progress.season.idx].icon} Season turned to ${SEASONS[progress.season.idx].name}`);
+            }
+          }
+          updateClimate(d);
+        }
+        if (syncAfter) {
+          applyEnv();
+          syncTimeUI();
+          syncWeatherUI();
+        }
+      }
+      function updateWorld(dt) {
+        const t = game.t;
+        if (ENV.seekingTarget) {
+          let d = ENV.target - ENV.hour;
+          if (Math.abs(d) > 12) d -= Math.sign(d) * 24;
+          if (Math.abs(d) < 0.04) {
+            ENV.hour = ((ENV.target % 24) + 24) % 24;
+            ENV.seekingTarget = false;
+            syncTimeUI();
+          } else {
+            ENV.hour = (ENV.hour + d * (1 - Math.exp(-3.4 * dt)) + 24) % 24;
+          }
+        } else if (ENV.auto) {
+          const prevH = ENV.hour;
+          ENV.hour = (ENV.hour + dt * DAY_RATE) % 24;
+          if (ENV.hour < prevH) {
+            ENV.dayCount = (ENV.dayCount || 0) + 1;
+            ENV.moonPhase = (ENV.moonPhase + 1 / 14) % 1;
+          }
+        }
+        const snowDensVal = clamp(ENV.snowDensity || 3, 1, 5);
+        const snowDensFrac = (snowDensVal - 1) / 4;
         if (progress.season && progress.season.auto && game.started) {
-          progress.season.frac += dt * 0.0022;
+          progress.season.frac += dt * SEASON_RATE;
           if (progress.season.frac >= 1) {
             progress.season.frac -= 1;
             progress.season.idx = (progress.season.idx + 1) % 4;
             if (!progress.worldMemory.visitedSeasons.includes(progress.season.idx)) {
               progress.worldMemory.visitedSeasons.push(progress.season.idx);
             }
-            toast(`✦ Season turned to ${SEASONS[progress.season.idx].name}`);
+            toast(`${SEASONS[progress.season.idx].icon} Season turned to ${SEASONS[progress.season.idx].name}`);
             checkMissions();
             checkAchievements();
           }
         }
+        updateClimate(dt);
         snowUniform.value = ENV.snow;
         snowAccumUniform.value = ENV.snowAccum;
         carSnowUniform.value = ENV.snowAccum * (1 - clamp(Math.abs(car.v) / 44, 0, 0.56));
@@ -29960,7 +30596,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         sea.position.x = camera.position.x;
         sea.position.y = dreamState.active ? DREAM_SEA_Y : WATER_Y;
         sea.position.z = camera.position.z;
-        sun.position.copy(carPos).addScaledVector(sunDir, 160);
+        sun.position.copy(carPos).addScaledVector(_lightDirFinal, 160);
         sun.target.position.copy(carPos);
         post.uniforms.uNight.value = env.glow;
         for (const l of lanterns) {
@@ -30015,32 +30651,75 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         cGeo.attributes.position.needsUpdate = true;
         const inMuseumW = typeof museumState !== "undefined" && museumState.active;
         const inHomeW = typeof homeState !== "undefined" && homeState.active;
-        rainMesh.material.opacity = ENV.rain * 0.55;
-        rainMesh.visible = !inMuseumW && !inHomeW && ENV.rain > 0.02;
-        if (rainMesh.visible) {
-          for (let i = 0; i < RN; i++) {
-            const x =
-                cp.x + (((((rOff[i * 3] - cp.x) % 100) + 150) % 100) - 50),
-              y =
-                cp.y +
-                (((((rOff[i * 3 + 1] - t * 55 - cp.y) % 70) + 105) % 70) - 35),
-              z =
-                cp.z + (((((rOff[i * 3 + 2] - cp.z) % 100) + 150) % 100) - 50);
-            rPos.set([x, y, z, x + 0.15, y + 1.6, z], i * 6);
-          }
-          rGeo.attributes.position.needsUpdate = true;
-        }
-        // snow particles (4 GPU-animated depth layers, wind swirls, player/bird wakes & lighting tint)
-        const snowShow = !inMuseumW && !inHomeW && ENV.snow > 0.02;
+        const sIdxW = progress.season ? (progress.season.idx | 0) % 4 : 0;
+        const sFracW = progress.season ? clamp(progress.season.frac || 0, 0, 1) : 0;
+        const swW = sampleSeasonWeights(sIdxW, sFracW * sFracW * (3 - 2 * sFracW));
         const windAng = t * 0.085 + Math.sin(t * 0.037) * 0.95;
-        const windSpeed = (0.7 + 0.5 * Math.sin(t * 0.14)) * (0.65 + snowDensFrac * 0.95);
+        const seasonWindBase = 0.75 + swW[2] * 0.43 + swW[3] * 0.30;
+        const windSpeed = (0.7 + 0.5 * Math.sin(t * 0.14)) * seasonWindBase * (0.65 + snowDensFrac * 0.85 + ENV.rain * 0.45);
         ENV.windX = Math.cos(windAng) * windSpeed;
         ENV.windZ = Math.sin(windAng) * windSpeed;
         const gustWave = Math.pow(Math.max(0, Math.sin(t * 0.21 + Math.sin(t * 0.07) * 1.4)), 2.5);
-        const targetGust = ENV.snowOn
-          ? snowDensFrac * 0.65 + gustWave * (0.28 + snowDensFrac * 0.62)
-          : 0;
+        const targetGust = ENV.snow > 0.1
+          ? (snowDensFrac * 0.65 + gustWave * (0.28 + snowDensFrac * 0.62)) * ENV.snow
+          : ENV.rain > 0.45
+            ? (ENV.rain - 0.35) * 0.6 + gustWave * 0.45
+            : (sIdxW === 2 ? 0.22 + gustWave * 0.32 : gustWave * 0.15);
         ENV.gust = damp(ENV.gust, targetGust, 1.5, dt);
+
+        rainMesh.material.opacity = clamp(0.2 + ENV.rain * 0.42, 0, 0.62);
+        rainMesh.material.color.set("#dfe6f5").lerp(env.hor, 0.25).lerp(new THREE.Color("#8fa8da"), env.glow * 0.45);
+        rainMesh.visible = !inMuseumW && !inHomeW && ENV.rain > 0.02;
+        if (rainMesh.visible) {
+          const activeRN = Math.max(60, Math.round(RN * clamp(ENV.rain, 0.05, 1)));
+          const rSpeed = 38 + ENV.rain * 28;
+          const rLen = 1.05 + ENV.rain * 1.15;
+          const slantX = ENV.windX * (0.18 + ENV.gust * 0.35);
+          const slantZ = ENV.windZ * (0.18 + ENV.gust * 0.35);
+          for (let i = 0; i < activeRN; i++) {
+            const x =
+                cp.x + (((((rOff[i * 3] + t * slantX * 14 - cp.x) % 100) + 150) % 100) - 50),
+              y =
+                cp.y +
+                (((((rOff[i * 3 + 1] - t * rSpeed - cp.y) % 70) + 105) % 70) - 35),
+              z =
+                cp.z + (((((rOff[i * 3 + 2] + t * slantZ * 14 - cp.z) % 100) + 150) % 100) - 50);
+            rPos[i * 6] = x;
+            rPos[i * 6 + 1] = y;
+            rPos[i * 6 + 2] = z;
+            rPos[i * 6 + 3] = x - slantX;
+            rPos[i * 6 + 4] = y + rLen;
+            rPos[i * 6 + 5] = z - slantZ;
+          }
+          rGeo.setDrawRange(0, activeRN * 2);
+          rGeo.attributes.position.needsUpdate = true;
+        }
+        rainSplashMesh.visible = !inMuseumW && !inHomeW && ENV.rain > 0.08 && !glider.on;
+        if (rainSplashMesh.visible) {
+          rainSplashMat.opacity = clamp(ENV.rain * 0.55, 0, 0.55);
+          rainSplashMat.size = 0.72 + ENV.rain * 0.48;
+          const activeRS = Math.max(12, Math.round(RSN * clamp(ENV.rain, 0.1, 1)));
+          for (let i = 0; i < RSN; i++) {
+            const st = rsState[i];
+            if (i >= activeRS) {
+              rsPos[i * 3 + 1] = -9999;
+              continue;
+            }
+            st.life -= dt * st.spd;
+            if (st.life <= 0) {
+              st.life = 0.55 + Math.random() * 0.55;
+              st.x = car.x + RR(-24, 24);
+              st.z = car.z + RR(-24, 24);
+              const gy = groundAt(st.x, st.z);
+              rsPos[i * 3] = st.x;
+              rsPos[i * 3 + 1] = gy + 0.14;
+              rsPos[i * 3 + 2] = st.z;
+            }
+          }
+          rsGeo.attributes.position.needsUpdate = true;
+        }
+        // snow particles (4 GPU-animated depth layers, wind swirls, player/bird wakes & lighting tint)
+        const snowShow = !inMuseumW && !inHomeW && ENV.snow > 0.02;
         snowUniforms.uTime.value = t;
         snowUniforms.uSnow.value = ENV.snow;
         snowUniforms.uCamPos.value.copy(cp);
@@ -30069,7 +30748,8 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
           .lerp(new THREE.Color("#ffe5c8"), snowWarmUniform.value * 0.28);
         for (const L of snowLayers) L.pts.visible = snowShow;
         if (A.ctx) {
-          A.rainG.gain.setTargetAtTime(ENV.rain * 0.1, A.ctx.currentTime, 0.3);
+          A.rainG.gain.setTargetAtTime(ENV.rain * 0.095, A.ctx.currentTime, 0.3);
+          if (A.rainLowG) A.rainLowG.gain.setTargetAtTime(ENV.rain * 0.048, A.ctx.currentTime, 0.35);
           A.snowG.gain.setTargetAtTime(
             ENV.snow * (0.048 + ENV.gust * 0.042 + snowDensFrac * 0.042),
             A.ctx.currentTime,
@@ -30090,7 +30770,7 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
             }
           }
           if (A.windG) {
-            const windAmt = clamp((glider.on ? 0.032 : 0.008) + Math.abs(car.v) * 0.00045 + ENV.snow * 0.015, 0, 0.055);
+            const windAmt = clamp((glider.on ? 0.032 : 0.008) + Math.abs(car.v) * 0.00045 + ENV.snow * 0.015 + ENV.gust * 0.016, 0, 0.06);
             A.windG.gain.setTargetAtTime(game.started ? windAmt : 0.004, A.ctx.currentTime, 0.4);
           }
           if (A.riverG && A.fallG) {
@@ -30416,6 +31096,9 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
       }
       car.y = groundAt(car.x, car.z);
       carPos.set(car.x, car.y, car.z);
+      car.g.position.copy(carPos);
+      car.g.quaternion.setFromAxisAngle(YUP, car.heading);
+      car.g.visible = true;
       game.camYaw = car.heading;
       camera.position.set(
         car.x + Math.sin(car.heading) * 13,
@@ -30443,6 +31126,12 @@ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+ve
         glider,
         progress,
         ENV,
+        env,
+        climate,
+        getTimeStage,
+        advanceWorldClock,
+        DAY_RATE,
+        SEASON_RATE,
         SEASONS,
         MISSIONS,
         ACHIEVEMENTS,
